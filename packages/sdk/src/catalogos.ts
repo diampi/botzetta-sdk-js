@@ -12,6 +12,10 @@ export {
   CABECALHO_ENTREGA,
   TYP_ASSINATURA_WEBHOOK,
   TOLERANCIA_WEBHOOK_SEGUNDOS,
+  contextoComplementoPessoa,
   type Evento,
-  type EventoWebhook
+  type EventoWebhook,
+  type ComplementoPessoa,
+  type AcaoComplementoPessoa,
+  type ContextoComplementoPessoa
 } from "./eventos";

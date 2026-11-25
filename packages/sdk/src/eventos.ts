@@ -46,10 +46,43 @@ export interface EventoWebhook {
   versao: "1";
   companyId: number;
   recurso: { tipo: string; id: number };
-  /** Só ids relacionados (ex.: ticketId e contatoId em mensagem.*). Nunca dado pessoal. */
-  contexto?: Record<string, number | number[] | string[] | null>;
+  /**
+   * Só ids relacionados (ex.: ticketId e contatoId em mensagem.*) e, em `pessoa.atualizada` de um
+   * complemento (1.12), os rótulos `complemento` e `acao` (veja `contextoComplementoPessoa`). Nunca dado pessoal.
+   */
+  contexto?: Record<string, number | number[] | string | string[] | null>;
   /** ISO 8601. Use para ordenar. */
   ocorridoEm: string;
+}
+
+/** 1.12: complemento da pessoa que mudou em `pessoa.atualizada`. */
+export type ComplementoPessoa = "contato" | "documento" | "endereco" | "tipo";
+export type AcaoComplementoPessoa = "criado" | "alterado" | "removido";
+
+/** Contexto de `pessoa.atualizada` quando o que mudou foi um complemento da pessoa (1.12). */
+export interface ContextoComplementoPessoa {
+  pessoaId: number;
+  complemento: ComplementoPessoa;
+  acao: AcaoComplementoPessoa;
+  /** Id do contato, documento ou endereço; em `tipo`, o id do tipo da pessoa (GET /tipos-pessoa). */
+  id: number;
+}
+
+const COMPLEMENTOS: readonly string[] = ["contato", "documento", "endereco", "tipo"];
+const ACOES: readonly string[] = ["criado", "alterado", "removido"];
+
+/**
+ * Devolve o contexto tipado quando o evento é `pessoa.atualizada` de um complemento (contato,
+ * documento, endereço ou tipo); `null` nos demais casos, inclusive quando mudou a própria pessoa.
+ */
+export function contextoComplementoPessoa(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoComplementoPessoa | null {
+  const c = evento.contexto;
+  if (evento.evento !== "pessoa.atualizada" || !c) return null;
+  const { pessoaId, complemento, acao, id } = c;
+  if (typeof complemento !== "string" || !COMPLEMENTOS.includes(complemento)) return null;
+  if (typeof acao !== "string" || !ACOES.includes(acao)) return null;
+  if (typeof pessoaId !== "number" || typeof id !== "number") return null;
+  return { pessoaId, complemento: complemento as ComplementoPessoa, acao: acao as AcaoComplementoPessoa, id };
 }
 
 /** Cabeçalhos do POST do webhook (sem o prefixo X-). */

@@ -3,11 +3,13 @@ import { NucleoErro } from "../erros/NucleoErro";
 import { PREFIXO_API } from "../constantes";
 import { baseSegura } from "../url";
 import type {
-  Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Contato, CriarOportunidade, CriarPessoa,
-  DadosOportunidade, DadosPessoa, EnviarMensagem, EnviarMidia, Fila, FiltrosAniversariante, HistoricoParams, ItemSimples,
-  ListarContatosParams, ListarOportunidadesParams, ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada,
-  Midia, NotaTicket, Notificacao, Oportunidade, PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline,
-  PreviaAniversariantes, Tag, Template, Ticket, TransferirTicket, Usuario, Whatsapp
+  Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
+  CriarDocumentoPessoa, CriarEnderecoPessoa, CriarOportunidade, CriarPessoa, DadosContatoPessoa, DadosDocumentoPessoa,
+  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EnviarMidia, Fila,
+  FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
+  ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
+  PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Template, Ticket, TipoContato,
+  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, Usuario, Whatsapp
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -150,11 +152,25 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           cursor = pg.proximoCursor ?? undefined;
         } while (cursor);
       }
+      /**
+       * 1.12: CRUD de um complemento aninhado na pessoa (/pessoas/:id/<recurso>[/:filhoId]).
+       * O filho é sempre conferido junto com a pessoa: id de outra pessoa ou empresa → 404.
+       */
+      const complemento = <T, Criar, Dados>(recurso: string) => ({
+        listar: (pessoaId: number) => get<{ dados: T[] }>(`/pessoas/${pessoaId}/${recurso}`),
+        criar: (pessoaId: number, dados: Criar, o: { idempotencyKey: string }) => criar<T>(`/pessoas/${pessoaId}/${recurso}`, dados, o),
+        atualizar: (pessoaId: number, id: number, dados: Dados) => escrever<T>("PATCH", `/pessoas/${pessoaId}/${recurso}/${id}`, dados),
+        /**
+         * Remove (soft-delete). Repetir a remoção de um id já removido → 404. Como o DELETE é repetido em
+         * 5xx/timeout, um 404 pode significar que a primeira tentativa já removeu: trate 404 como "já removido".
+         */
+        remover: (pessoaId: number, id: number) => chamar<void>("DELETE", `/pessoas/${pessoaId}/${recurso}/${id}`, c, { repetivel: true })
+      });
       return {
         pessoas: {
           listar: (p: ListarPessoasParams = {}) =>
             get<Paginado<PessoaResumo>>("/pessoas", { ids: lista(p.ids), busca: p.busca, tags: lista(p.tags), pagina: p.pagina, porPagina: p.porPagina }),
-          /** Inclui tags, campos e statusCadastro. */
+          /** Inclui tags, campos, statusCadastro e (1.12) contatos, documentos, endereços e tipos. */
           obter: (id: number) => get<PessoaDetalhe>(`/pessoas/${id}`),
           /** pessoas:escrever. Sempre cria (nunca deduplica). */
           criar: (dados: CriarPessoa, o: { idempotencyKey: string }) => criar<PessoaDetalhe>("/pessoas", dados, o),
@@ -163,6 +179,14 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           definirTags: (id: number, tags: number[]) => escrever<{ tags: Tag[] }>("PUT", `/pessoas/${id}/tags`, { tags }),
           salvarCampos: (id: number, campos: { campoId: number; valor: unknown }[]) =>
             escrever<{ campos: CampoValor[] }>("PUT", `/pessoas/${id}/campos`, { campos }),
+          /** 1.12: substitui os tipos da pessoa (ids de `tiposPessoa.listar()`; lista vazia remove todos). */
+          definirTipos: (id: number, tipos: number[]) => escrever<{ tipos: TipoPessoa[] }>("PUT", `/pessoas/${id}/tipos`, { tipos }),
+          /** 1.12: contatos da ficha. Um WhatsApp também vira contato do atendimento vinculado à pessoa. */
+          contatos: complemento<ContatoPessoa, CriarContatoPessoa, DadosContatoPessoa>("contatos"),
+          /** 1.12 */
+          documentos: complemento<DocumentoPessoa, CriarDocumentoPessoa, DadosDocumentoPessoa>("documentos"),
+          /** 1.12: `listar` traz o padrão primeiro. */
+          enderecos: complemento<EnderecoPessoa, CriarEnderecoPessoa, DadosEnderecoPessoa>("enderecos"),
           /** Só liga o opt-out (desfazer é da própria pessoa ou da tela do núcleo). */
           optOut: (id: number) => escrever<PessoaDetalhe>("POST", `/pessoas/${id}/opt-out`),
           aniversariantes: (b: BuscaAniversariantes) =>
@@ -181,6 +205,16 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         },
         filas: { listar: () => get<{ dados: Fila[] }>("/filas") },
         tags: { listar: () => get<{ dados: Tag[] }>("/tags") },
+        /** 1.12, pessoas:ler: catálogos dos complementos da pessoa. */
+        tiposContato: { listar: () => get<{ dados: TipoContato[] }>("/tipos-contato") },
+        tiposDocumento: { listar: () => get<{ dados: TipoDocumento[] }>("/tipos-documento") },
+        tiposEndereco: { listar: () => get<{ dados: TipoEndereco[] }>("/tipos-endereco") },
+        tiposPessoa: { listar: () => get<{ dados: TipoPessoa[] }>("/tipos-pessoa") },
+        /** 1.12, pessoas:ler: catálogo global de cidades (IBGE), paginado. */
+        cidades: {
+          listar: (p: ListarCidadesParams = {}) =>
+            get<Paginado<Cidade>>("/cidades", { busca: p.busca, uf: p.uf, pagina: p.pagina, porPagina: p.porPagina })
+        },
         templates: {
           listar: (p: { whatsappId?: number } = {}) => get<{ dados: Template[] }>("/templates", { whatsappId: p.whatsappId }),
           obter: (id: number) => get<Template>(`/templates/${id}`)

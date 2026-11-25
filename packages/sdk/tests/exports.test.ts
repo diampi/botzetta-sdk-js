@@ -28,6 +28,7 @@ const RAIZ_EXPORTS = [
   "TOLERANCIA_WEBHOOK_SEGUNDOS",
   "TYP_ASSINATURA_WEBHOOK",
   "camposAssertion",
+  "contextoComplementoPessoa",
   "criarChaveApp",
   "criarCliente",
   "criarClienteBase",

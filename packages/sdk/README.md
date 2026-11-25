@@ -65,7 +65,28 @@ await botzetta.empresa(companyId).mensagens.enviar(
 
 Cada chamada usa o token da instalação daquela empresa, renovado sozinho 60 s antes de expirar, com um refresh por vez **dentro do processo**. Com várias instâncias do app, duas podem tentar renovar juntas: o Botzetta tolera o reuso do refresh por alguns segundos e o cliente usa o par que a outra instância salvou, mas o mais seguro é serializar a renovação por empresa (ex.: um lock no seu banco dentro de `salvar`/`obter`). Leituras e escritas idempotentes são repetidas em 5xx, timeout ou falha de rede. Erros chegam como `NucleoErro` (`codigo`, `status`, `requestId`, `tentarDeNovo`, `final`, `assinaturaBloqueada`).
 
-Recursos: `pessoas`, `contatos`, `whatsapps`, `filas`, `tags`, `templates`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets` e `historico`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
+Recursos: `pessoas`, `contatos`, `whatsapps`, `filas`, `tags`, `templates`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
+
+### Complementos da pessoa (API 1.12)
+
+Contatos, documentos e endereços da ficha ficam em `pessoas.contatos`, `pessoas.documentos` e `pessoas.enderecos`, todos com `listar(pessoaId)`, `criar(pessoaId, dados, { idempotencyKey })`, `atualizar(pessoaId, id, dados)` e `remover(pessoaId, id)`. Os tipos da pessoa (cliente, fornecedor…) são substituídos de uma vez com `pessoas.definirTipos(pessoaId, ids)`. `pessoas.obter` já traz `contatos`, `documentos`, `enderecos` e `tipos` (opcionais no tipo; a API 1.12 sempre envia). Um 404 em `remover` depois de uma nova tentativa automática pode significar que a primeira já removeu.
+
+```ts
+const e = botzetta.empresa(companyId);
+const cpf = (await e.tiposDocumento.listar()).dados.find(t => t.nome === "CPF")!;
+const cidade = (await e.cidades.listar({ busca: "sao paulo", uf: "SP" })).dados[0]!;
+
+await e.pessoas.contatos.criar(42, { tipo: "email", valor: "ana@exemplo.com" }, { idempotencyKey: "pessoa-42-email" });
+await e.pessoas.documentos.criar(42, { tipoId: cpf.id, numero: "12345678909" }, { idempotencyKey: "pessoa-42-cpf" });
+await e.pessoas.enderecos.criar(
+  42,
+  { tipoId: 1, cidadeId: cidade.id, logradouro: "Praça da Sé", numero: "1", padrao: true },
+  { idempotencyKey: "pessoa-42-endereco" }
+);
+await e.pessoas.definirTipos(42, [3]); // ids de e.tiposPessoa.listar()
+```
+
+Leitura com `pessoas:ler` e escrita com `pessoas:escrever`. Id de outra pessoa ou de outra empresa devolve 404 `ERR_NAO_ENCONTRADO`; um WhatsApp que já é de outra pessoa, 409 `ERR_CONTATO_EXISTENTE`. Cada mudança dispara `pessoa.atualizada` com o complemento no `contexto`: use `contextoComplementoPessoa(evento)` para lê-lo tipado.
 
 `criarClienteBase` (avançado) monta o mesmo cliente com outra origem de token (ex.: testes ou um cofre de tokens próprio).
 

@@ -191,11 +191,23 @@ export interface CampoValor {
   valor: unknown;
 }
 
-/** GET /pessoas/:id traz também tags, campos e status do cadastro. */
+/**
+ * GET /pessoas/:id (e as respostas de criar, atualizar e opt-out) traz também tags, campos, status do
+ * cadastro e, desde a API 1.12, os complementos da pessoa. A API 1.12 ou mais nova sempre envia os
+ * complementos; eles são opcionais no tipo só para não quebrar quem monta um `PessoaDetalhe` (ex.: testes).
+ */
 export interface PessoaDetalhe extends Pessoa {
   statusCadastro: "rascunho" | "incompleto" | "completo";
   tags: Tag[];
   campos: CampoValor[];
+  /** 1.12: contatos da ficha (WhatsApp, e-mail, telefones). */
+  contatos?: ContatoPessoa[];
+  /** 1.12 */
+  documentos?: DocumentoPessoa[];
+  /** 1.12: o endereço padrão vem primeiro. */
+  enderecos?: EnderecoPessoa[];
+  /** 1.12: tipos da pessoa (cliente, fornecedor...), ordenados por nome. */
+  tipos?: TipoPessoa[];
 }
 
 export interface DadosPessoa {
@@ -212,7 +224,7 @@ export interface CriarPessoa extends DadosPessoa {
   natureza: "PF" | "PJ";
   nome: string;
   /** WhatsApp já usado por outra pessoa → 409 ERR_CONTATO_EXISTENTE (nunca deduplica). */
-  contatos?: { tipo: "whatsapp" | "celular" | "telefone_residencial" | "telefone_comercial" | "email"; valor: string }[];
+  contatos?: { tipo: TipoContatoPessoa; valor: string }[];
   tags?: number[];
   campos?: { campoId: number; valor: unknown }[];
 }
@@ -376,4 +388,150 @@ export interface HistoricoParams {
   cursor?: string;
   /** Padrão 50, máximo 200. */
   limite?: number;
+}
+
+// ---------------------------------------------------------------------------
+// API 1.12: complementos da pessoa (contatos, documentos, endereços e tipos) e catálogos.
+// Escopos: leitura pessoas:ler, escrita pessoas:escrever.
+// ---------------------------------------------------------------------------
+
+/** Tipos de contato aceitos na escrita (GET /tipos-contato traz o nome de cada um). */
+export type TipoContatoPessoa = "whatsapp" | "celular" | "telefone_residencial" | "telefone_comercial" | "email";
+
+/** Item de GET /tipos-contato. */
+export interface TipoContato {
+  /** Valor usado em `tipo` dos contatos. */
+  tipo: TipoContatoPessoa;
+  nome: string;
+}
+
+/**
+ * Contato da ficha da pessoa (GET /pessoas/:id/contatos). Não confundir com `Contato`, o contato do
+ * atendimento (GET /contatos).
+ */
+export interface ContatoPessoa {
+  id: number;
+  /** Tipo do contato (veja GET /tipos-contato). */
+  tipo: TipoContatoPessoa | (string & {});
+  /** WhatsApp sai só com dígitos. */
+  valor: string;
+  observacao: string | null;
+}
+
+/** Criar contato: WhatsApp já usado por outra pessoa → 409 ERR_CONTATO_EXISTENTE. */
+export interface CriarContatoPessoa {
+  tipo: TipoContatoPessoa;
+  /** 3 a 200 caracteres. */
+  valor: string;
+  observacao?: string | null;
+}
+
+/** Alterar contato: só os campos enviados mudam (ao menos um). */
+export type DadosContatoPessoa = Partial<CriarContatoPessoa>;
+
+/** Tipo de documento da empresa (GET /tipos-documento). */
+export type TipoDocumento = ItemSimples;
+/** Tipo de endereço da empresa (GET /tipos-endereco). */
+export type TipoEndereco = ItemSimples;
+/** Tipo da pessoa da empresa: cliente, fornecedor... (GET /tipos-pessoa). */
+export type TipoPessoa = ItemSimples;
+
+export interface DocumentoPessoa {
+  id: number;
+  tipo: TipoDocumento;
+  numero: string;
+  /** AAAA-MM-DD */
+  dataEmissao: string | null;
+  orgaoEmissor: string | null;
+  /** UF com 2 letras. */
+  ufEmissao: string | null;
+  /** AAAA-MM-DD */
+  dataValidade: string | null;
+  observacao: string | null;
+}
+
+/** Na alteração, só os campos enviados mudam (ao menos um) e `null` limpa o campo. */
+export interface DadosDocumentoPessoa {
+  /** Id de GET /tipos-documento (tipo de outra empresa → 404). */
+  tipoId?: number;
+  numero?: string;
+  /** AAAA-MM-DD */
+  dataEmissao?: string | null;
+  orgaoEmissor?: string | null;
+  ufEmissao?: string | null;
+  /** AAAA-MM-DD */
+  dataValidade?: string | null;
+  observacao?: string | null;
+}
+
+export interface CriarDocumentoPessoa extends DadosDocumentoPessoa {
+  tipoId: number;
+  numero: string;
+}
+
+/** Cidade resumida, como vem no endereço. */
+export interface CidadeResumo {
+  id: number;
+  nome: string;
+  uf: string;
+}
+
+/** Item de GET /cidades (catálogo IBGE). */
+export interface Cidade extends CidadeResumo {
+  /** Código IBGE do município; `null` em distritos. */
+  ibge: string | null;
+}
+
+export interface ListarCidadesParams {
+  /** Compara o nome sem acento e sem caixa. */
+  busca?: string;
+  /** UF com 2 letras. */
+  uf?: string;
+  pagina?: number;
+  /** Padrão 50, máximo 200. */
+  porPagina?: number;
+}
+
+export interface EnderecoPessoa {
+  id: number;
+  tipo: TipoEndereco;
+  nome: string | null;
+  /** 8 dígitos. */
+  cep: string | null;
+  logradouro: string;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  cidade: CidadeResumo | null;
+  contato: string | null;
+  telefone: string | null;
+  /** Exclusivo: marcar um endereço como padrão desmarca os outros da pessoa. */
+  padrao: boolean;
+  observacao: string | null;
+}
+
+/** Na alteração, só os campos enviados mudam (ao menos um) e `null` limpa o campo (menos `cidadeId`, que é obrigatório). */
+export interface DadosEnderecoPessoa {
+  /** Id de GET /tipos-endereco (tipo de outra empresa → 404). */
+  tipoId?: number;
+  /** Id de GET /cidades. */
+  cidadeId?: number;
+  logradouro?: string;
+  nome?: string | null;
+  /** Aceita máscara; grava os 8 dígitos. */
+  cep?: string | null;
+  numero?: string | null;
+  complemento?: string | null;
+  bairro?: string | null;
+  contato?: string | null;
+  telefone?: string | null;
+  /** `true` desmarca os outros endereços. O primeiro endereço da pessoa já nasce padrão. */
+  padrao?: boolean;
+  observacao?: string | null;
+}
+
+export interface CriarEnderecoPessoa extends DadosEnderecoPessoa {
+  tipoId: number;
+  cidadeId: number;
+  logradouro: string;
 }
