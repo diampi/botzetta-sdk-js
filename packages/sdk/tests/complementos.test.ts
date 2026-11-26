@@ -1,7 +1,7 @@
 // API 1.12: complementos da pessoa (contatos, documentos, endereços e tipos), catálogos e o contexto
 // de `pessoa.atualizada`.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { contextoComplementoPessoa, criarCliente, NucleoErro, type ArmazenamentoTokens, type EventoWebhook, type PessoaDetalhe } from "../src";
+import { contextoCamposPessoa, contextoComplementoPessoa, criarCliente, NucleoErro, type ArmazenamentoTokens, type EventoWebhook, type PessoaDetalhe } from "../src";
 import { contextoComplementoPessoa as doCatalogo } from "../src/catalogos";
 import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
 import { chaveTeste } from "./chaveTeste";
@@ -209,5 +209,30 @@ describe("API 1.12: contexto de pessoa.atualizada", () => {
     expect(contextoComplementoPessoa({ ...base, contexto: { ...base.contexto, complemento: "campo" } })).toBeNull();
     expect(contextoComplementoPessoa({ ...base, contexto: { ...base.contexto, acao: "movido" } })).toBeNull();
     expect(contextoComplementoPessoa({ ...base, contexto: { ...base.contexto, id: null } })).toBeNull();
+  });
+});
+
+describe("API 1.13: paridade com a tela", () => {
+  const base: EventoWebhook = {
+    id: "evt_2",
+    evento: "pessoa.atualizada",
+    versao: "1",
+    companyId: 3,
+    recurso: { tipo: "pessoa", id: 7 },
+    contexto: { pessoaId: 7, campos: ["nome", "statusCadastro"] },
+    ocorridoEm: "2026-11-26T12:00:00.000Z"
+  };
+
+  it("contextoCamposPessoa tipa os campos alterados da própria pessoa", () => {
+    expect(contextoCamposPessoa(base)).toEqual({ pessoaId: 7, campos: ["nome", "statusCadastro"] });
+    expect(contextoCamposPessoa({ ...base, contexto: { pessoaId: 7, campos: [] } })).toEqual({ pessoaId: 7, campos: [] });
+    expect(contextoComplementoPessoa(base)).toBeNull();
+  });
+
+  it("contextoCamposPessoa devolve null fora do caso", () => {
+    expect(contextoCamposPessoa({ ...base, contexto: undefined })).toBeNull();
+    expect(contextoCamposPessoa({ ...base, evento: "pessoa.criada" })).toBeNull();
+    expect(contextoCamposPessoa({ ...base, contexto: { pessoaId: 7, complemento: "endereco", acao: "alterado", id: 31 } })).toBeNull();
+    expect(contextoCamposPessoa({ ...base, contexto: { pessoaId: 7, campos: [1, 2] } })).toBeNull();
   });
 });

@@ -59,6 +59,12 @@ describe("criarCliente", () => {
     expect(nucleo.chamadas[0]!.consulta).toEqual({ ids: "1,2", busca: "jo", pagina: "2" });
   });
 
+  it("1.13: filtros statusCadastro e ativo na listagem", async () => {
+    nucleo.quando("GET", "/pessoas", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    await cliente().empresa(1).pessoas.listar({ statusCadastro: "rascunho", ativo: false });
+    expect(nucleo.chamadas[0]!.consulta).toEqual({ statusCadastro: "rascunho", ativo: "false" });
+  });
+
   it("envia Idempotency-Key em mensagens", async () => {
     nucleo.quando("POST", "/mensagens", () => ({ status: 201, corpo: { whatsappMensagemId: "x", status: "enviada" } }));
     await cliente().empresa(1).mensagens.enviar({ whatsappId: 1, destino: { pessoaId: 2 }, conteudo: { texto: "oi" } }, { idempotencyKey: "k1" });

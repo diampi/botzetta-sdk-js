@@ -88,6 +88,18 @@ await e.pessoas.definirTipos(42, [3]); // ids de e.tiposPessoa.listar()
 
 Leitura com `pessoas:ler` e escrita com `pessoas:escrever`. Id de outra pessoa ou de outra empresa devolve 404 `ERR_NAO_ENCONTRADO`; um WhatsApp que já é de outra pessoa, 409 `ERR_CONTATO_EXISTENTE`. Cada mudança dispara `pessoa.atualizada` com o complemento no `contexto`: use `contextoComplementoPessoa(evento)` para lê-lo tipado.
 
+### Status do cadastro e campos da tela (API 1.13)
+
+A pessoa aceita `statusCadastro` (`rascunho` | `incompleto` | `completo`), `ativo`, `nacionalidade`, `estadoCivil` e `profissao` em `criar` e `atualizar`; `null` limpa os textos. Na criação, `origemCadastro` (`automatico` | `importacao`) diz de onde veio o cadastro. `pessoas.listar` filtra por `statusCadastro` e `ativo`. O endereço aceita `coordenadas` (`{ latitude, longitude }`) e `revisado`.
+
+```ts
+await e.pessoas.atualizar(42, { statusCadastro: "completo" });
+const rascunhos = await e.pessoas.listar({ statusCadastro: "rascunho", ativo: true });
+await e.pessoas.enderecos.atualizar(42, 310, { coordenadas: { latitude: -23.5505, longitude: -46.6333 }, revisado: true });
+```
+
+Quando mudam os dados da própria pessoa, `pessoa.atualizada` traz os nomes dos campos alterados: `contextoCamposPessoa(evento)` devolve `{ pessoaId, campos }` (ex.: `["statusCadastro"]`).
+
 `criarClienteBase` (avançado) monta o mesmo cliente com outra origem de token (ex.: testes ou um cofre de tokens próprio).
 
 ## 4. Webhook

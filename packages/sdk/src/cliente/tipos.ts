@@ -10,10 +10,21 @@ export interface Paginado<T> {
   total: number;
 }
 
+/** 1.13: status do cadastro da pessoa, igual à tela. */
+export type StatusCadastroPessoa = "rascunho" | "incompleto" | "completo";
+/** 1.13 */
+export type EstadoCivilPessoa = "solteiro" | "casado" | "divorciado" | "viuvo" | "outro";
+/** 1.13: manual = tela; automatico = integração ou lead; importacao = carga em lote. */
+export type OrigemCadastroPessoa = "manual" | "automatico" | "importacao";
+
 export interface ListarPessoasParams {
   ids?: number[];
   busca?: string;
   tags?: number[];
+  /** 1.13 */
+  statusCadastro?: StatusCadastroPessoa;
+  /** 1.13: `false` traz só os inativos. */
+  ativo?: boolean;
   pagina?: number;
   porPagina?: number;
 }
@@ -26,6 +37,8 @@ export interface PessoaResumo {
   sexo: string | null;
   ativo: boolean;
   optOut: boolean;
+  /** 1.13: também na listagem. Opcional no tipo só para não quebrar quem monta o objeto; a API 1.13 sempre envia. */
+  statusCadastro?: StatusCadastroPessoa;
 }
 
 export interface Pessoa extends PessoaResumo {
@@ -197,7 +210,12 @@ export interface CampoValor {
  * complementos; eles são opcionais no tipo só para não quebrar quem monta um `PessoaDetalhe` (ex.: testes).
  */
 export interface PessoaDetalhe extends Pessoa {
-  statusCadastro: "rascunho" | "incompleto" | "completo";
+  statusCadastro: StatusCadastroPessoa;
+  /** 1.13 (opcionais no tipo pelo mesmo motivo dos complementos; a API 1.13 sempre envia) */
+  nacionalidade?: string | null;
+  estadoCivil?: EstadoCivilPessoa | null;
+  profissao?: string | null;
+  origemCadastro?: OrigemCadastroPessoa;
   tags: Tag[];
   campos: CampoValor[];
   /** 1.12: contatos da ficha (WhatsApp, e-mail, telefones). */
@@ -218,11 +236,23 @@ export interface DadosPessoa {
   dataNascimento?: string | null;
   sexo?: "M" | "F" | "O" | null;
   observacao?: string | null;
+  /** 1.13 */
+  nacionalidade?: string | null;
+  /** 1.13 */
+  estadoCivil?: EstadoCivilPessoa | null;
+  /** 1.13 */
+  profissao?: string | null;
+  /** 1.13 */
+  ativo?: boolean;
+  /** 1.13: sem conferência de campos mínimos (igual à tela). Na criação, o padrão é `incompleto`. */
+  statusCadastro?: StatusCadastroPessoa;
 }
 
 export interface CriarPessoa extends DadosPessoa {
   natureza: "PF" | "PJ";
   nome: string;
+  /** 1.13: só na criação; sem ela, `automatico`. */
+  origemCadastro?: "automatico" | "importacao";
   /** WhatsApp já usado por outra pessoa → 409 ERR_CONTATO_EXISTENTE (nunca deduplica). */
   contatos?: { tipo: TipoContatoPessoa; valor: string }[];
   tags?: number[];
@@ -508,6 +538,16 @@ export interface EnderecoPessoa {
   /** Exclusivo: marcar um endereço como padrão desmarca os outros da pessoa. */
   padrao: boolean;
   observacao: string | null;
+  /** 1.13: `null` quando o endereço não tem coordenadas. Opcional no tipo; a API 1.13 sempre envia. */
+  coordenadas?: CoordenadasEndereco | null;
+  /** 1.13 */
+  revisado?: boolean;
+}
+
+/** 1.13: latitude de -90 a 90 e longitude de -180 a 180. */
+export interface CoordenadasEndereco {
+  latitude: number;
+  longitude: number;
 }
 
 /** Na alteração, só os campos enviados mudam (ao menos um) e `null` limpa o campo (menos `cidadeId`, que é obrigatório). */
@@ -528,6 +568,10 @@ export interface DadosEnderecoPessoa {
   /** `true` desmarca os outros endereços. O primeiro endereço da pessoa já nasce padrão. */
   padrao?: boolean;
   observacao?: string | null;
+  /** 1.13: `null` limpa. */
+  coordenadas?: CoordenadasEndereco | null;
+  /** 1.13 */
+  revisado?: boolean;
 }
 
 export interface CriarEnderecoPessoa extends DadosEnderecoPessoa {

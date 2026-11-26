@@ -13,9 +13,12 @@ export {
   TYP_ASSINATURA_WEBHOOK,
   TOLERANCIA_WEBHOOK_SEGUNDOS,
   contextoComplementoPessoa,
+  contextoCamposPessoa,
   type Evento,
   type EventoWebhook,
   type ComplementoPessoa,
   type AcaoComplementoPessoa,
-  type ContextoComplementoPessoa
+  type ContextoComplementoPessoa,
+  type CampoPessoa,
+  type ContextoCamposPessoa
 } from "./eventos";

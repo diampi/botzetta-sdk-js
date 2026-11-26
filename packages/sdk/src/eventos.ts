@@ -48,7 +48,8 @@ export interface EventoWebhook {
   recurso: { tipo: string; id: number };
   /**
    * Só ids relacionados (ex.: ticketId e contatoId em mensagem.*) e, em `pessoa.atualizada` de um
-   * complemento (1.12), os rótulos `complemento` e `acao` (veja `contextoComplementoPessoa`). Nunca dado pessoal.
+   * complemento (1.12), os rótulos `complemento` e `acao` (veja `contextoComplementoPessoa`) e, quando
+   * mudou a própria pessoa (1.13), os nomes dos campos em `campos` (veja `contextoCamposPessoa`). Nunca dado pessoal.
    */
   contexto?: Record<string, number | number[] | string | string[] | null>;
   /** ISO 8601. Use para ordenar. */
@@ -83,6 +84,45 @@ export function contextoComplementoPessoa(evento: Pick<EventoWebhook, "evento" |
   if (typeof acao !== "string" || !ACOES.includes(acao)) return null;
   if (typeof pessoaId !== "number" || typeof id !== "number") return null;
   return { pessoaId, complemento: complemento as ComplementoPessoa, acao: acao as AcaoComplementoPessoa, id };
+}
+
+/**
+ * 1.13: campo da pessoa (nome na API) listado em `contexto.campos` de `pessoa.atualizada`. Versões novas
+ * da API podem acrescentar nomes: trate um nome desconhecido como "outro campo mudou".
+ */
+export type CampoPessoa =
+  | "natureza"
+  | "nome"
+  | "nomeFantasia"
+  | "dataNascimento"
+  | "sexo"
+  | "observacao"
+  | "nacionalidade"
+  | "estadoCivil"
+  | "profissao"
+  | "ativo"
+  | "statusCadastro"
+  | "origemCadastro"
+  | "optOut";
+
+/** Contexto de `pessoa.atualizada` quando mudaram os dados da própria pessoa (1.13). */
+export interface ContextoCamposPessoa {
+  pessoaId: number;
+  /** Nomes dos campos alterados, em ordem alfabética. Pode vir vazio (mudou um dado interno). */
+  campos: CampoPessoa[];
+}
+
+/**
+ * Devolve `{ pessoaId, campos }` quando o evento é `pessoa.atualizada` dos dados da própria pessoa
+ * (API 1.13 ou mais nova); `null` nos demais casos, inclusive na mudança de um complemento.
+ */
+export function contextoCamposPessoa(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoCamposPessoa | null {
+  const c = evento.contexto;
+  if (evento.evento !== "pessoa.atualizada" || !c) return null;
+  const { pessoaId, campos } = c;
+  if (typeof pessoaId !== "number" || !Array.isArray(campos)) return null;
+  if (!campos.every(x => typeof x === "string")) return null;
+  return { pessoaId, campos: campos as CampoPessoa[] };
 }
 
 /** Cabeçalhos do POST do webhook (sem o prefixo X-). */

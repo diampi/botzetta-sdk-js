@@ -169,8 +169,16 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
       return {
         pessoas: {
           listar: (p: ListarPessoasParams = {}) =>
-            get<Paginado<PessoaResumo>>("/pessoas", { ids: lista(p.ids), busca: p.busca, tags: lista(p.tags), pagina: p.pagina, porPagina: p.porPagina }),
-          /** Inclui tags, campos, statusCadastro e (1.12) contatos, documentos, endereços e tipos. */
+            get<Paginado<PessoaResumo>>("/pessoas", {
+              ids: lista(p.ids),
+              busca: p.busca,
+              tags: lista(p.tags),
+              statusCadastro: p.statusCadastro,
+              ativo: p.ativo === undefined ? undefined : String(p.ativo),
+              pagina: p.pagina,
+              porPagina: p.porPagina
+            }),
+          /** Inclui tags, campos, statusCadastro, (1.12) contatos, documentos, endereços e tipos e (1.13) nacionalidade, estado civil, profissão e origem. */
           obter: (id: number) => get<PessoaDetalhe>(`/pessoas/${id}`),
           /** pessoas:escrever. Sempre cria (nunca deduplica). */
           criar: (dados: CriarPessoa, o: { idempotencyKey: string }) => criar<PessoaDetalhe>("/pessoas", dados, o),

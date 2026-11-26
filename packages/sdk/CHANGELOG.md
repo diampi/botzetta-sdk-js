@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.2.0
+
+### Minor Changes
+
+- API 1.13: paridade da pessoa com a tela. `pessoas.listar` aceita os filtros `statusCadastro` e `ativo`, e `PessoaResumo` traz `statusCadastro`. `DadosPessoa` (criar e atualizar) aceita `statusCadastro`, `ativo`, `nacionalidade`, `estadoCivil` e `profissao`; `CriarPessoa` aceita `origemCadastro` (`automatico` | `importacao`). `PessoaDetalhe` traz `nacionalidade`, `estadoCivil`, `profissao` e `origemCadastro`. Endereços ganham `coordenadas` (`{ latitude, longitude }`, `null` limpa) e `revisado`. Novo `contextoCamposPessoa(evento)` para ler `contexto.campos` de `pessoa.atualizada` quando mudaram os dados da própria pessoa. Os campos novos das respostas são opcionais no tipo, para não quebrar quem monta os objetos; a API 1.13 sempre envia.
+
 ## 1.1.0
 
 ### Minor Changes
