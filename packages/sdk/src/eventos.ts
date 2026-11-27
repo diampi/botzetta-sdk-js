@@ -14,6 +14,8 @@ export const CATALOGO_EVENTOS = {
   "app.escopos-alterados": { escopo: null, recursoTipo: "instalacao", rotulo: "Empresa consentiu novos escopos" },
   "pessoa.criada": { escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa criada" },
   "pessoa.atualizada": { escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa atualizada" },
+  /** 1.14: pessoa excluída (soft-delete), pela API ou pela tela. Sem contexto: o id está em `recurso.id`. */
+  "pessoa.removida": { escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa excluída" },
   "oportunidade.criada": { escopo: "crm:ler", recursoTipo: "oportunidade", rotulo: "Oportunidade criada" },
   "oportunidade.movida": { escopo: "crm:ler", recursoTipo: "oportunidade", rotulo: "Oportunidade mudou de estágio" },
   "oportunidade.ganha": { escopo: "crm:ler", recursoTipo: "oportunidade", rotulo: "Oportunidade ganha" },

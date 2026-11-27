@@ -17,14 +17,32 @@ export type EstadoCivilPessoa = "solteiro" | "casado" | "divorciado" | "viuvo" |
 /** 1.13: manual = tela; automatico = integração ou lead; importacao = carga em lote. */
 export type OrigemCadastroPessoa = "manual" | "automatico" | "importacao";
 
+/** 1.14: onde a `busca` procura (OR entre os campos). Sem `buscarEm`: nome e documento. */
+export type CampoBuscaPessoa = "nome" | "nomeFantasia" | "documento" | "telefone" | "cidade" | "uf";
+
 export interface ListarPessoasParams {
   ids?: number[];
   busca?: string;
+  /** 1.14: campos onde a `busca` procura. */
+  buscarEm?: CampoBuscaPessoa[];
   tags?: number[];
   /** 1.13 */
   statusCadastro?: StatusCadastroPessoa;
   /** 1.13: `false` traz só os inativos. */
   ativo?: boolean;
+  /** 1.14: filtros da tela. Datas em AAAA-MM-DD, inclusivas. */
+  sexo?: "M" | "F" | "O";
+  nascimentoDe?: string;
+  nascimentoAte?: string;
+  /** 1.14: data de inclusão do cadastro (o dia `criadoAte` entra inteiro). */
+  criadoDe?: string;
+  criadoAte?: string;
+  /** 1.14: UF de algum endereço da pessoa. */
+  uf?: string;
+  /** 1.14: cidade de algum endereço da pessoa (id de GET /cidades). */
+  cidadeId?: number;
+  /** 1.14 */
+  origemCadastro?: OrigemCadastroPessoa;
   pagina?: number;
   porPagina?: number;
 }

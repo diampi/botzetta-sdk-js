@@ -175,6 +175,15 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
               tags: lista(p.tags),
               statusCadastro: p.statusCadastro,
               ativo: p.ativo === undefined ? undefined : String(p.ativo),
+              buscarEm: p.buscarEm?.length ? p.buscarEm.join(",") : undefined,
+              sexo: p.sexo,
+              nascimentoDe: p.nascimentoDe,
+              nascimentoAte: p.nascimentoAte,
+              criadoDe: p.criadoDe,
+              criadoAte: p.criadoAte,
+              uf: p.uf,
+              cidadeId: p.cidadeId === undefined ? undefined : String(p.cidadeId),
+              origemCadastro: p.origemCadastro,
               pagina: p.pagina,
               porPagina: p.porPagina
             }),
@@ -183,6 +192,12 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           /** pessoas:escrever. Sempre cria (nunca deduplica). */
           criar: (dados: CriarPessoa, o: { idempotencyKey: string }) => criar<PessoaDetalhe>("/pessoas", dados, o),
           atualizar: (id: number, dados: DadosPessoa) => escrever<PessoaDetalhe>("PATCH", `/pessoas/${id}`, dados),
+          /**
+           * 1.14, pessoas:excluir. Exclui (soft-delete) uma pessoa INATIVA: ativa → 409 ERR_PESSOA_ATIVA
+           * (inative antes com `atualizar(id, { ativo: false })`). Contatos do atendimento, oportunidades e
+           * tickets ficam como estão. Já excluída → 404 (trate como "já removida" se repetiu após 5xx/timeout).
+           */
+          remover: (id: number) => chamar<void>("DELETE", `/pessoas/${id}`, c, { repetivel: true }),
           /** Substitui as tags da pessoa. */
           definirTags: (id: number, tags: number[]) => escrever<{ tags: Tag[] }>("PUT", `/pessoas/${id}/tags`, { tags }),
           salvarCampos: (id: number, campos: { campoId: number; valor: unknown }[]) =>

@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.3.0
+
+### Minor Changes
+
+- API 1.14: excluir pessoa e filtros da tela na listagem. Novo `pessoas.remover(id)` (`DELETE /pessoas/:id`, escopo novo `pessoas:excluir`, de risco alto): só pessoa inativa, ativa devolve 409 `ERR_PESSOA_ATIVA`. Novo evento `pessoa.removida` (escopo `pessoas:ler`; o id vem em `recurso.id`), disparado também quando a exclusão é feita na tela. `pessoas.listar` aceita `buscarEm` (`nome`, `nomeFantasia`, `documento`, `telefone`, `cidade`, `uf`), `sexo`, `nascimentoDe`/`nascimentoAte`, `criadoDe`/`criadoAte`, `uf`, `cidadeId` e `origemCadastro`.
+
 ## 1.2.0
 
 ### Minor Changes

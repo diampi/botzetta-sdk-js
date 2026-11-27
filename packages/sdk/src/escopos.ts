@@ -20,7 +20,9 @@ export const ESCOPOS = [
   "crm:escrever",
   "tickets:ler",
   "tickets:escrever",
-  "mensagens:ler"
+  "mensagens:ler",
+  // API 1.14.0
+  "pessoas:excluir"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -29,7 +31,7 @@ export type RiscoEscopo = "baixo" | "medio" | "alto";
 
 /**
  * Rótulo em português e risco de cada escopo, como aparecem na tela de consentimento da instalação.
- * Risco "alto" = envio em nome da empresa ou leitura de conversas.
+ * Risco "alto" = envio em nome da empresa, leitura de conversas ou exclusão de cadastro.
  */
 export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEscopo }> = {
   "pessoas:ler": { rotulo: "Ver pessoas e seus contatos", risco: "medio" },
@@ -48,5 +50,6 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "crm:escrever": { rotulo: "Criar, mover e encerrar oportunidades", risco: "medio" },
   "tickets:ler": { rotulo: "Ver os atendimentos (tickets)", risco: "medio" },
   "tickets:escrever": { rotulo: "Anotar, transferir e fechar atendimentos", risco: "medio" },
-  "mensagens:ler": { rotulo: "Ler o histórico das conversas", risco: "alto" }
+  "mensagens:ler": { rotulo: "Ler o histórico das conversas", risco: "alto" },
+  "pessoas:excluir": { rotulo: "Excluir pessoas (só as inativas)", risco: "alto" }
 };

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { CATALOGO_ESCOPOS, ESCOPOS, criarCliente, criarClienteBase, NucleoErro, type ArmazenamentoTokens, type ContextoChamada } from "../src";
+import { CATALOGO_ESCOPOS, CATALOGO_EVENTOS, ESCOPOS, criarCliente, criarClienteBase, NucleoErro, type ArmazenamentoTokens, type ContextoChamada } from "../src";
 import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
 import { chaveTeste } from "./chaveTeste";
 
@@ -63,6 +63,40 @@ describe("criarCliente", () => {
     nucleo.quando("GET", "/pessoas", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
     await cliente().empresa(1).pessoas.listar({ statusCadastro: "rascunho", ativo: false });
     expect(nucleo.chamadas[0]!.consulta).toEqual({ statusCadastro: "rascunho", ativo: "false" });
+  });
+
+  it("1.14: filtros da tela e buscarEm na listagem", async () => {
+    nucleo.quando("GET", "/pessoas", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    await cliente().empresa(1).pessoas.listar({
+      busca: "11",
+      buscarEm: ["telefone", "cidade"],
+      sexo: "F",
+      nascimentoDe: "1990-01-01",
+      nascimentoAte: "1999-12-31",
+      criadoDe: "2026-01-01",
+      criadoAte: "2026-01-31",
+      uf: "sp",
+      cidadeId: 3550308,
+      origemCadastro: "importacao"
+    });
+    expect(nucleo.chamadas[0]!.consulta).toEqual({
+      busca: "11",
+      buscarEm: "telefone,cidade",
+      sexo: "F",
+      nascimentoDe: "1990-01-01",
+      nascimentoAte: "1999-12-31",
+      criadoDe: "2026-01-01",
+      criadoAte: "2026-01-31",
+      uf: "sp",
+      cidadeId: "3550308",
+      origemCadastro: "importacao"
+    });
+  });
+
+  it("1.14: remover pessoa faz DELETE /pessoas/:id", async () => {
+    nucleo.quando("DELETE", "/pessoas/9", () => ({ status: 204 }));
+    await cliente().empresa(1).pessoas.remover(9);
+    expect([nucleo.chamadas[0]!.metodo, nucleo.chamadas[0]!.caminho]).toEqual(["DELETE", "/pessoas/9"]);
   });
 
   it("envia Idempotency-Key em mensagens", async () => {
@@ -133,6 +167,14 @@ describe("escopos 1.6", () => {
       expect(CATALOGO_ESCOPOS[e].rotulo.length).toBeGreaterThan(3);
     }
     expect(CATALOGO_ESCOPOS["mensagens:ler"].risco).toBe("alto");
+  });
+});
+
+describe("API 1.14", () => {
+  it("pessoas:excluir é escopo de risco alto e pessoa.removida exige pessoas:ler", () => {
+    expect(ESCOPOS).toContain("pessoas:excluir");
+    expect(CATALOGO_ESCOPOS["pessoas:excluir"].risco).toBe("alto");
+    expect(CATALOGO_EVENTOS["pessoa.removida"]).toEqual({ escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa excluída" });
   });
 });
 

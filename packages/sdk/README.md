@@ -100,6 +100,22 @@ await e.pessoas.enderecos.atualizar(42, 310, { coordenadas: { latitude: -23.5505
 
 Quando mudam os dados da própria pessoa, `pessoa.atualizada` traz os nomes dos campos alterados: `contextoCamposPessoa(evento)` devolve `{ pessoaId, campos }` (ex.: `["statusCadastro"]`).
 
+### Excluir pessoa e filtros da tela (API 1.14)
+
+`pessoas.remover(id)` exclui (soft-delete) uma pessoa **inativa** e exige o escopo `pessoas:excluir` (risco alto). Pessoa ativa devolve 409 `ERR_PESSOA_ATIVA`: inative antes. Contatos do atendimento, oportunidades e tickets ficam como estão. A exclusão, pela API ou pela tela, dispara `pessoa.removida` (o id vem em `recurso.id`).
+
+```ts
+await e.pessoas.atualizar(42, { ativo: false });
+await e.pessoas.remover(42);
+```
+
+`pessoas.listar` ganha os filtros da tela: `sexo`, `nascimentoDe`/`nascimentoAte`, `criadoDe`/`criadoAte` (AAAA-MM-DD, inclusivos), `uf`, `cidadeId` e `origemCadastro`. `buscarEm` diz onde a `busca` procura (`nome`, `nomeFantasia`, `documento`, `telefone`, `cidade`, `uf`; sem ele, nome e documento).
+
+```ts
+const paulistas = await e.pessoas.listar({ uf: "SP", criadoDe: "2026-11-01", criadoAte: "2026-11-30" });
+const porTelefone = await e.pessoas.listar({ busca: "99999", buscarEm: ["telefone"] });
+```
+
 `criarClienteBase` (avançado) monta o mesmo cliente com outra origem de token (ex.: testes ou um cofre de tokens próprio).
 
 ## 4. Webhook
