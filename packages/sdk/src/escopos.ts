@@ -22,7 +22,10 @@ export const ESCOPOS = [
   "tickets:escrever",
   "mensagens:ler",
   // API 1.14.0
-  "pessoas:excluir"
+  "pessoas:excluir",
+  // API 1.15.0 (só chave de integração: veja ESCOPOS_SO_CHAVE)
+  "webhooks:ler",
+  "webhooks:escrever"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -51,5 +54,16 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "tickets:ler": { rotulo: "Ver os atendimentos (tickets)", risco: "medio" },
   "tickets:escrever": { rotulo: "Anotar, transferir e fechar atendimentos", risco: "medio" },
   "mensagens:ler": { rotulo: "Ler o histórico das conversas", risco: "alto" },
-  "pessoas:excluir": { rotulo: "Excluir pessoas (só as inativas)", risco: "alto" }
+  "pessoas:excluir": { rotulo: "Excluir pessoas (só as inativas)", risco: "alto" },
+  "webhooks:ler": { rotulo: "Ver os webhooks criados por esta chave e as entregas", risco: "medio" },
+  "webhooks:escrever": {
+    rotulo: "Criar e gerenciar webhooks que recebem eventos dos recursos que a chave lê",
+    risco: "alto"
+  }
 };
+
+/**
+ * 1.15: escopos que só uma chave de integração da empresa recebe. O manifesto de um app não pode
+ * pedi-los: o app de parceiro tem o próprio webhook (`/webhook`).
+ */
+export const ESCOPOS_SO_CHAVE: readonly Escopo[] = ["webhooks:ler", "webhooks:escrever"];

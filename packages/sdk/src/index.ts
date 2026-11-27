@@ -37,6 +37,8 @@ export {
 
 // Webhook assinado
 export { verificarWebhook, hashCorpoWebhook, type OpcoesVerificarWebhook, type WebhookVerificado } from "./webhook";
+// 1.15: webhook da empresa (tela ou chave de integração), HMAC com o segredo do webhook
+export { verificarWebhookEmpresa, type OpcoesVerificarWebhookEmpresa } from "./webhookEmpresa";
 
 // Usuário da página do app (token "usuario" + sessão)
 export {

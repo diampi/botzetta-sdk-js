@@ -9,7 +9,9 @@ import type {
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Template, Ticket, TipoContato,
-  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, Usuario, Whatsapp
+  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
+  EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
+  WebhookEmpresa, WebhookEmpresaComSegredo
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -301,6 +303,37 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           transferir: (id: number, p: TransferirTicket, o: { idempotencyKey: string }) => criar<Ticket>(`/tickets/${id}/transferir`, p, o),
           /** Sem `enviarDespedida: true`, não manda mensagem ao cliente. */
           fechar: (id: number, p: { enviarDespedida?: boolean }, o: { idempotencyKey: string }) => criar<Ticket>(`/tickets/${id}/fechar`, p, o)
+        },
+        /**
+         * 1.15, só chave de integração: webhooks:ler / webhooks:escrever. A chave vê e altera só os webhooks
+         * que ela criou (os demais → 404). Revogar ou deixar a chave expirar pausa os webhooks dela.
+         */
+        webhooksEmpresa: {
+          /** Catálogo; `permitido` diz se a chave pode assinar o evento (tem o escopo de leitura). */
+          eventos: () => get<{ eventos: EventoDisponivelWebhook[] }>("/webhooks-empresa/eventos"),
+          listar: () => get<ListaWebhooksEmpresa>("/webhooks-empresa"),
+          obter: (id: number) => get<WebhookEmpresa>(`/webhooks-empresa/${id}`),
+          /**
+           * Cria e devolve o segredo em claro (só desta vez). Sem Idempotency-Key, porque a resposta tem o
+           * segredo. Por isso não repete sozinho em 5xx/timeout: use um `nome` estável e, se der 409 ao
+           * tentar de novo, procure o webhook pelo nome em `listar()`.
+           */
+          criar: (dados: CriarWebhookEmpresa) =>
+            chamar<WebhookEmpresaComSegredo>("POST", "/webhooks-empresa", c, { corpo: dados, repetivel: false }),
+          atualizar: (id: number, dados: DadosWebhookEmpresa) => escrever<WebhookEmpresa>("PUT", `/webhooks-empresa/${id}`, dados),
+          /** Soft-delete; entregas pendentes são descartadas. Já excluído → 404. */
+          excluir: (id: number) => chamar<void>("DELETE", `/webhooks-empresa/${id}`, c, { repetivel: true }),
+          /** O segredo anterior para de valer na hora. Não repete sozinho (cada chamada gera outro segredo). */
+          regenerarSegredo: (id: number) =>
+            chamar<WebhookEmpresaComSegredo>("POST", `/webhooks-empresa/${id}/regenerar-segredo`, c, { corpo: {}, repetivel: false }),
+          /** Webhook desativado por falhas: volta a ativo e reenfileira as entregas recentes. */
+          reativar: (id: number) => escrever<{ reenfileiradas: number }>("POST", `/webhooks-empresa/${id}/reativar`),
+          /** POST síncrono do evento `webhook.teste` (5/min por webhook). */
+          testar: (id: number) => chamar<TesteWebhookEmpresa>("POST", `/webhooks-empresa/${id}/testar`, c, { corpo: {}, repetivel: false }),
+          entregas: (id: number, f: FiltroEntregasWebhook = {}) =>
+            get<{ entregas: EntregaWebhookEmpresa[]; proximo: string | null }>(`/webhooks-empresa/${id}/entregas`, { ...f }),
+          reenviar: (id: number, entregaId: string) =>
+            escrever<{ id: string; status: "pendente" }>("POST", `/webhooks-empresa/${id}/entregas/${encodeURIComponent(entregaId)}/reenviar`)
         },
         /** mensagens:ler — histórico por cursor (mais novas primeiro). */
         historico: {

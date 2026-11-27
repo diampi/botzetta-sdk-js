@@ -135,6 +135,32 @@ if (evento.evento !== EVENTO_TESTE_WEBHOOK) await processar(evento); // dedupliq
 
 A assinatura é um JWT RS256 da Plataforma que liga o corpo pelo hash, com validade de 5 minutos. Assinatura ausente, de outro app, expirada ou com corpo adulterado vira `AppError` 401 `ERR_WEBHOOK_ASSINATURA_INVALIDA`. O evento traz só o sinal (tipo + id): busque os detalhes com o cliente. Catálogo em `CATALOGO_EVENTOS`.
 
+### Webhooks da empresa pela chave de integração (API 1.15)
+
+Uma integração (n8n, Make, ERP) com uma chave `bzk_live_…` pode se inscrever sozinha ao ser ligada e se desinscrever ao ser desligada. Ela precisa de `webhooks:escrever` e do escopo de leitura de cada evento (ex.: `pessoas:ler` para `pessoa.*`). A chave só vê os webhooks que ela criou. Se a chave for revogada, regenerada ou expirar, os webhooks dela ficam pausados (com a chave nova, reative com `atualizar(id, { ativo: true })`).
+
+```ts
+import { criarClienteBase, verificarWebhookEmpresa, CABECALHO_ASSINATURA_EMPRESA } from "@botzetta/sdk";
+
+const e = criarClienteBase({ url: NUCLEO_URL, obterToken: async () => process.env.BOTZETTA_CHAVE! }).empresa(companyId);
+
+// Inscrever: nome estável (repetir dá 409; não há Idempotency-Key porque a resposta traz o segredo)
+const { webhook, segredo } = await e.webhooksEmpresa.criar({
+  nome: "n8n — pessoas",
+  url: "https://n8n.exemplo.com/webhook/abc",
+  eventos: ["pessoa.criada", "pessoa.atualizada"]
+});
+await guardarSegredo(webhook.id, segredo); // só aparece aqui (e em regenerarSegredo)
+
+// Receber: confira o HMAC com o corpo CRU
+const evento = verificarWebhookEmpresa({ corpo, assinatura: req.headers[CABECALHO_ASSINATURA_EMPRESA], segredo });
+
+// Desinscrever
+await e.webhooksEmpresa.excluir(webhook.id);
+```
+
+Também há `listar`, `obter`, `atualizar`, `regenerarSegredo`, `reativar`, `testar`, `entregas`, `reenviar` e `eventos` (este com `permitido` por evento).
+
 ## 5. Usuário da página do app
 
 A página do app (no iframe, com [`@botzetta/sdk-frame`](../sdk-frame)) manda o token "usuario" no `Authorization`. Valide no backend:

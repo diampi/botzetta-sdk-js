@@ -12,12 +12,14 @@ const RAIZ_EXPORTS = [
   "ASSERTION_TTL_MAX_SEGUNDOS",
   "AppError",
   "CABECALHO_ASSINATURA",
+  "CABECALHO_ASSINATURA_EMPRESA",
   "CABECALHO_ENTREGA",
   "CABECALHO_EVENTO",
   "CATALOGO_ESCOPOS",
   "CATALOGO_EVENTOS",
   "ERROS_ASSINATURA",
   "ESCOPOS",
+  "ESCOPOS_SO_CHAVE",
   "EVENTOS",
   "EVENTOS_APP",
   "EVENTO_TESTE_WEBHOOK",
@@ -48,7 +50,8 @@ const RAIZ_EXPORTS = [
   "trocarCodigo",
   "urlTokenEndpoint",
   "verificarUsuario",
-  "verificarWebhook"
+  "verificarWebhook",
+  "verificarWebhookEmpresa"
 ];
 
 const EXPRESS_EXPORTS = ["autenticarUsuario", "contextoUsuario", "servirJwks", "tratarErros"];

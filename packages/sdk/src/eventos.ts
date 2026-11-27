@@ -131,6 +131,11 @@ export function contextoCamposPessoa(evento: Pick<EventoWebhook, "evento" | "con
 export const CABECALHO_ASSINATURA = "botzetta-assinatura";
 export const CABECALHO_EVENTO = "botzetta-evento";
 export const CABECALHO_ENTREGA = "botzetta-entrega";
+/**
+ * Webhook da EMPRESA (tela ou chave de integração, 1.15): HMAC-SHA256 com o segredo do webhook,
+ * `t=<unix>,v1=<hex>` sobre `"<t>.<corpo>"`. Confira com `verificarWebhookEmpresa`.
+ */
+export const CABECALHO_ASSINATURA_EMPRESA = "botzetta-webhook-assinatura";
 /** `typ` do JWT de Botzetta-Assinatura e `tipo` nas claims. */
 export const TYP_ASSINATURA_WEBHOOK = "botzetta-webhook+jwt";
 /** Vida da assinatura (exp − iat) e tolerância padrão do receptor: 5 min. */

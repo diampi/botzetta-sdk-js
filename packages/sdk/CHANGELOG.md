@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.4.0
+
+### Minor Changes
+
+- API 1.15: webhooks da empresa pela chave de integração. Escopos `webhooks:ler` e `webhooks:escrever` (só chave, `ESCOPOS_SO_CHAVE`), cliente `webhooksEmpresa` (eventos, listar, obter, criar, atualizar, excluir, regenerarSegredo, reativar, testar, entregas, reenviar), tipos `WebhookEmpresa`/`OrigemWebhook`/`EntregaWebhookEmpresa` e `verificarWebhookEmpresa` (HMAC de `Botzetta-Webhook-Assinatura`).
+
 ## 1.3.0
 
 ### Minor Changes
