@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.5.0
+
+### Minor Changes
+
+- API 1.16: `mensagens.enviar` aceita `ticket` e `assinarComoUsuarioId` também com `destino: { pessoaId }` (com `{ numero }` continuam recusados com 400). Com pessoa, o núcleo usa o contato do atendimento do número do envio e o cria, vinculado à pessoa, se faltar; exige também o escopo `pessoas:ler`. Só documentação dos tipos (`EnviarMensagem`, `MensagemEnviada`) e README: o formato não mudou.
+
 ## 1.4.0
 
 ### Minor Changes

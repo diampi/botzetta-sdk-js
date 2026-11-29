@@ -118,6 +118,24 @@ const porTelefone = await e.pessoas.listar({ busca: "99999", buscarEm: ["telefon
 
 `criarClienteBase` (avançado) monta o mesmo cliente com outra origem de token (ex.: testes ou um cofre de tokens próprio).
 
+### Envio para pessoa com ticket (API 1.16)
+
+`ticket` e `assinarComoUsuarioId` valem com `destino: { contatoId }` e, desde a 1.16, com `{ pessoaId }` (com `{ numero }` dão 400). Com `{ pessoaId }`, a mensagem entra no atendimento: o núcleo usa o contato do atendimento do mesmo número para o qual o envio sai e, se não houver, **cria** esse contato com o nome e o número da pessoa, vinculado a ela. Exige também o escopo `pessoas:ler` (403 sem ele). Variáveis da pessoa (`{{primeiroNome}}`…) e do ticket (`{{protocol}}`…) valem na mesma mensagem. A assinatura exige `ticket.abrir` e não é aceita com chave de integração (400).
+
+```ts
+const r = await botzetta.empresa(companyId).mensagens.enviar(
+  {
+    whatsappId: 1,
+    destino: { pessoaId: 42 },
+    conteudo: { texto: "Olá, {{primeiroNome}}! Protocolo {{protocol}}." },
+    ticket: { abrir: true, filaId: 3, status: "pending" }, // reaproveita o aberto/pendente na conexão
+    assinarComoUsuarioId: 7 // opcional; só token de app
+  },
+  { idempotencyKey: `lembrete-42-${data}` }
+);
+r.ticketId; // ticket usado
+```
+
 ## 4. Webhook
 
 ```ts

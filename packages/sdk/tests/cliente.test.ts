@@ -123,6 +123,22 @@ describe("criarCliente", () => {
     expect(nucleo.chamadas.at(-1)!.corpo).toMatchObject({ destino: { contatoId: 9 }, ticket: { abrir: true }, assinarComoUsuarioId: 3 });
   });
 
+  it("1.16: envio para pessoa com ticket e assinatura", async () => {
+    nucleo.quando("POST", "/mensagens", () => ({ status: 201, corpo: { whatsappMensagemId: "y", status: "enviada", ticketId: 45 } }));
+    const r = await cliente().empresa(1).mensagens.enviar(
+      { whatsappId: 1, destino: { pessoaId: 42 }, conteudo: { texto: "Olá, {{primeiroNome}}" }, ticket: { abrir: true, filaId: 2, status: "pending" }, assinarComoUsuarioId: 3 },
+      { idempotencyKey: "agenda-1-42" }
+    );
+    expect(r.ticketId).toBe(45);
+    expect(nucleo.chamadas.at(-1)!.corpo).toEqual({
+      whatsappId: 1,
+      destino: { pessoaId: 42 },
+      conteudo: { texto: "Olá, {{primeiroNome}}" },
+      ticket: { abrir: true, filaId: 2, status: "pending" },
+      assinarComoUsuarioId: 3
+    });
+  });
+
   it("tenta de novo em 5xx quando repetível", async () => {
     let n = 0;
     nucleo.quando("GET", "/filas", () => (++n < 2 ? { status: 503, corpo: { error: "ERR_INTERNO", message: "x" } } : { dados: [] }));

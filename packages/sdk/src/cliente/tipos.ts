@@ -157,7 +157,11 @@ export interface Usuario {
 
 export interface EnviarMensagem {
   whatsappId: number;
-  /** { contatoId }: contato do atendimento, inclusive grupo; único destino que aceita `ticket`. */
+  /**
+   * { pessoaId }: sai para o 1º WhatsApp da pessoa. { contatoId }: contato do atendimento, inclusive grupo.
+   * { numero }: número avulso. `ticket` e `assinarComoUsuarioId` só com { contatoId } ou (1.16) { pessoaId };
+   * com { numero } → 400.
+   */
   destino: { pessoaId: number } | { numero: string } | { contatoId: number };
   conteudo: {
     texto?: string | null;
@@ -168,18 +172,29 @@ export interface EnviarMensagem {
   };
   usuarioId?: number | null;
   /**
-   * 1.1, só com destino { contatoId }: abre (ou reaproveita o aberto/pendente) o ticket do contato na conexão,
-   * aplica as variáveis do ticket ({{firstName}}, {{ms}}, {{queue}}...) e registra a mensagem na conversa.
+   * 1.1 com destino { contatoId }; 1.16 também com { pessoaId }; nunca com { numero } (400). Abre (ou
+   * reaproveita o aberto/pendente) o ticket do contato na conexão, aplica as variáveis do ticket
+   * ({{firstName}}, {{ms}}, {{queue}}...) e registra a mensagem na conversa. Fila ou atendente de outra
+   * empresa → 404.
+   *
+   * Com { pessoaId } (1.16): exige também o escopo `pessoas:ler` (403 sem ele). O ticket usa o contato do
+   * atendimento do mesmo número do envio (o da pessoa, senão o sem pessoa, senão o de outra pessoa, sem
+   * vincular); se não houver, o núcleo cria o contato com o nome e o número da pessoa, vinculado a ela.
+   * Variáveis da pessoa ({{nome}}, {{primeiroNome}}...) e depois as do ticket. Opt-out da pessoa ou do
+   * número → 422 antes de criar contato ou ticket.
    */
   ticket?: { abrir: boolean; filaId?: number | null; usuarioId?: number | null; status?: "open" | "closed" | "pending" } | null;
-  /** 1.1: prefixa "*Nome do usuário:*" (assinatura do v1). Só com `ticket.abrir`. */
+  /**
+   * 1.1: prefixa "*Nome do usuário:*" (assinatura do v1). Só com `ticket.abrir` (destino { contatoId } ou,
+   * desde 1.16, { pessoaId }). Usuário de outra empresa → 404; chave de integração → 400.
+   */
   assinarComoUsuarioId?: number | null;
 }
 
 export interface MensagemEnviada {
   whatsappMensagemId: string;
   status: "enviada";
-  /** 1.1: ticket usado quando `ticket.abrir`. */
+  /** 1.1: ticket usado quando `ticket.abrir` (com { contatoId } ou, desde 1.16, { pessoaId }). */
   ticketId?: number | null;
 }
 
