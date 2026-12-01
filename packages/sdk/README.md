@@ -168,6 +168,18 @@ const canais = await e.contatos.listar({ pessoaId });
 
 As três ações geram `pessoa.atualizada` com `complemento: "canal"` e `id` = contato. Revincular a outra pessoa gera `removido` para a anterior e `criado` para a nova.
 
+### Catálogos de tipos de pessoa e tags (API 1.19)
+
+O app mantém os tipos de pessoa (cliente, fornecedor…) e as tags de pessoa como a tela: criar e editar com `pessoas:escrever`, excluir com `pessoas:excluir`.
+
+```ts
+const { dados } = await e.tags.listar({ busca: "vip" }); // cada tag traz `usos`
+const tipo = await e.tiposPessoa.criar({ nome: "Parceiro", cor: "#3B82F6" }, { idempotencyKey: randomUUID() }); // nome repetido → 409 ERR_PESSOA_TIPO_EXISTENTE
+await e.tiposPessoa.atualizar(tipo.id, { nome: "Parceiro comercial" });
+await e.tiposPessoa.excluir(tipo.id); // vinculado a alguma pessoa → 409 ERR_PESSOA_TIPO_EM_USO
+await e.tags.excluir(5);               // apaga os vínculos e gera pessoa.atualizada (complemento "tag", removido)
+```
+
 ## 4. Webhook
 
 ```ts

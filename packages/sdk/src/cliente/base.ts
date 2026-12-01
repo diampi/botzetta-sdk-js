@@ -9,7 +9,8 @@ import type {
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Template, Ticket, TipoContato,
-  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
+  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
+  BuscaCatalogoParams, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo
 } from "./tipos";
@@ -263,12 +264,38 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           obter: (id: number) => get<Whatsapp>(`/whatsapps/${id}`)
         },
         filas: { listar: () => get<{ dados: Fila[] }>("/filas") },
-        tags: { listar: () => get<{ dados: Tag[] }>("/tags") },
+        /**
+         * Tags de pessoa (só as do cadastro; as raias do kanban ficam fora). Ler: pessoas:ler. 1.19: criar e
+         * atualizar com pessoas:escrever, excluir com pessoas:excluir — as mesmas regras da tela.
+         */
+        tags: {
+          /** 1.19: `busca` no nome e `usos` em cada item. */
+          listar: (p: BuscaCatalogoParams = {}) => get<{ dados: TagCatalogo[] }>("/tags", { busca: p.busca }),
+          /** 1.19. Sem unicidade, como a tela: mesmo nome e mesma cor de uma tag existente devolve essa tag. */
+          criar: (dados: CriarTag, o: { idempotencyKey: string }) => criar<Tag>("/tags", dados, o),
+          /** 1.19. Tag de outra empresa ou raia do kanban → 404. */
+          atualizar: (id: number, dados: DadosTag) => escrever<Tag>("PATCH", `/tags/${id}`, dados),
+          /**
+           * 1.19, pessoas:excluir. Exclui a tag e os vínculos dela (como a tela); cada pessoa que tinha a tag
+           * recebe `pessoa.atualizada` (`complemento: "tag"`, `removido`). Repetido em 5xx: 404 = já excluída.
+           */
+          excluir: (id: number) => chamar<void>("DELETE", `/tags/${id}`, c, { repetivel: true })
+        },
         /** 1.12, pessoas:ler: catálogos dos complementos da pessoa. */
         tiposContato: { listar: () => get<{ dados: TipoContato[] }>("/tipos-contato") },
         tiposDocumento: { listar: () => get<{ dados: TipoDocumento[] }>("/tipos-documento") },
         tiposEndereco: { listar: () => get<{ dados: TipoEndereco[] }>("/tipos-endereco") },
-        tiposPessoa: { listar: () => get<{ dados: TipoPessoa[] }>("/tipos-pessoa") },
+        /** Tipos de pessoa da empresa (cliente, fornecedor…). Ler: pessoas:ler. 1.19: escrita como `tags`. */
+        tiposPessoa: {
+          /** 1.19: `busca` no nome. */
+          listar: (p: BuscaCatalogoParams = {}) => get<{ dados: TipoPessoa[] }>("/tipos-pessoa", { busca: p.busca }),
+          /** 1.19. Nome repetido na empresa (sem caixa) → 409 ERR_PESSOA_TIPO_EXISTENTE. */
+          criar: (dados: CriarTipoPessoa, o: { idempotencyKey: string }) => criar<TipoPessoa>("/tipos-pessoa", dados, o),
+          /** 1.19. Nome repetido → 409 ERR_PESSOA_TIPO_EXISTENTE; tipo de outra empresa → 404. */
+          atualizar: (id: number, dados: DadosTipoPessoa) => escrever<TipoPessoa>("PATCH", `/tipos-pessoa/${id}`, dados),
+          /** 1.19, pessoas:excluir. Tipo vinculado a alguma pessoa → 409 ERR_PESSOA_TIPO_EM_USO. */
+          excluir: (id: number) => chamar<void>("DELETE", `/tipos-pessoa/${id}`, c, { repetivel: true })
+        },
         /** 1.12, pessoas:ler: catálogo global de cidades (IBGE), paginado. */
         cidades: {
           listar: (p: ListarCidadesParams = {}) =>

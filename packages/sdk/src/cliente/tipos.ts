@@ -149,6 +149,33 @@ export interface Tag {
   cor: string | null;
 }
 
+/** 1.19: item de `tags.listar()`: a tag e quantos vínculos vivos ela tem (pessoas e contatos), como a tela de tags. */
+export interface TagCatalogo extends Tag {
+  usos: number;
+}
+
+/** 1.19, pessoas:escrever: `tags.criar`. Nome com 3 a 255 caracteres; cor `#RRGGBB` (sem cor, a padrão da tela). */
+export interface CriarTag {
+  nome: string;
+  cor?: string;
+}
+/** 1.19, pessoas:escrever: `tags.atualizar` (ao menos um campo). */
+export type DadosTag = Partial<CriarTag>;
+
+/** 1.19, pessoas:escrever: `tiposPessoa.criar`. Nome com 2 a 100 caracteres, único na empresa; cor `#RRGGBB` ou `null`. */
+export interface CriarTipoPessoa {
+  nome: string;
+  cor?: string | null;
+}
+/** 1.19, pessoas:escrever: `tiposPessoa.atualizar` (ao menos um campo). */
+export type DadosTipoPessoa = Partial<CriarTipoPessoa>;
+
+/** 1.19: filtro dos catálogos de tags e tipos de pessoa. */
+export interface BuscaCatalogoParams {
+  /** Parte do nome, sem acento e sem caixa. */
+  busca?: string;
+}
+
 export interface Fila {
   id: number;
   nome: string;

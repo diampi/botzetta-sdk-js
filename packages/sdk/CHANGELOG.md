@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.8.0
+
+### Minor Changes
+
+- API 1.19: catálogos de tipos de pessoa e tags. Novos `tiposPessoa.criar(dados, { idempotencyKey })`, `tiposPessoa.atualizar(id, dados)` e `tiposPessoa.excluir(id)`, e o mesmo em `tags`. `listar` dos dois aceita `{ busca }`, e cada item de `tags.listar()` traz `usos` (tipo `TagCatalogo`). Regras da tela: tipo com nome repetido → 409 `ERR_PESSOA_TIPO_EXISTENTE`, tipo em uso não se exclui (409 `ERR_PESSOA_TIPO_EM_USO`), excluir tag apaga os vínculos dela. Criar e editar usam o escopo `pessoas:escrever`; excluir usa `pessoas:excluir`. **Atenção:** os rótulos dos dois escopos passam a citar os catálogos, e um app que já tem `pessoas:escrever` passa a poder criar e editar tipos de pessoa e tags.
+
 ## 1.7.0
 
 ### Minor Changes

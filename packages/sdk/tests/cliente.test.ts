@@ -267,6 +267,54 @@ describe("criarCliente: API 1.18", () => {
   });
 });
 
+describe("criarCliente: API 1.19", () => {
+  it("tiposPessoa: busca, criar com Idempotency-Key, atualizar e excluir", async () => {
+    nucleo.quando("GET", "/tipos-pessoa", () => ({ dados: [{ id: 1, nome: "Cliente", cor: null }] }));
+    nucleo.quando("POST", "/tipos-pessoa", () => ({ status: 201, corpo: { id: 2, nome: "Parceiro", cor: "#112233" } }));
+    nucleo.quando("PATCH", "/tipos-pessoa/:id", req => ({ id: Number(req.params.id), nome: "Sócio", cor: null }));
+    nucleo.quando("DELETE", "/tipos-pessoa/:id", () => ({ status: 204 }));
+    const t = cliente().empresa(3).tiposPessoa;
+
+    await t.listar({ busca: "cli" });
+    expect(ultima().consulta).toEqual({ busca: "cli" });
+    await t.listar();
+    expect(ultima().consulta).toEqual({});
+
+    expect((await t.criar({ nome: "Parceiro", cor: "#112233" }, { idempotencyKey: "k1" })).id).toBe(2);
+    expect([ultima().metodo, ultima().caminho, ultima().corpo, ultima().headers["idempotency-key"]]).toEqual([
+      "POST", "/tipos-pessoa", { nome: "Parceiro", cor: "#112233" }, "k1"
+    ]);
+    expect((await t.atualizar(2, { nome: "Sócio" })).nome).toBe("Sócio");
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["PATCH", "/tipos-pessoa/2", { nome: "Sócio" }]);
+    await t.excluir(2);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/tipos-pessoa/2"]);
+  });
+
+  it("tags: busca e usos, criar com Idempotency-Key, atualizar e excluir", async () => {
+    nucleo.quando("GET", "/tags", () => ({ dados: [{ id: 5, nome: "VIP", cor: "#A4CCCC", usos: 3 }] }));
+    nucleo.quando("POST", "/tags", () => ({ status: 201, corpo: { id: 6, nome: "Novo", cor: "#A4CCCC" } }));
+    nucleo.quando("PATCH", "/tags/:id", req => ({ id: Number(req.params.id), nome: "Novo", cor: "#000000" }));
+    nucleo.quando("DELETE", "/tags/:id", () => ({ status: 204 }));
+    const t = cliente().empresa(3).tags;
+
+    expect((await t.listar({ busca: "vi" })).dados[0]?.usos).toBe(3);
+    expect(ultima().consulta).toEqual({ busca: "vi" });
+    await t.criar({ nome: "Novo" }, { idempotencyKey: "k2" });
+    expect([ultima().metodo, ultima().caminho, ultima().corpo, ultima().headers["idempotency-key"]]).toEqual([
+      "POST", "/tags", { nome: "Novo" }, "k2"
+    ]);
+    expect((await t.atualizar(6, { cor: "#000000" })).cor).toBe("#000000");
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["PATCH", "/tags/6", { cor: "#000000" }]);
+    await t.excluir(6);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/tags/6"]);
+  });
+
+  it("rótulos de pessoas:escrever e pessoas:excluir citam os catálogos", () => {
+    expect(CATALOGO_ESCOPOS["pessoas:escrever"].rotulo).toMatch(/tipos de pessoa e tags/);
+    expect(CATALOGO_ESCOPOS["pessoas:excluir"].rotulo).toMatch(/tipos de pessoa e tags/);
+  });
+});
+
 describe("criarCliente: API 1.6", () => {
   it("pessoas: criar exige Idempotency-Key; atualizar/tags/campos/opt-out usam o método certo", async () => {
     nucleo.quando("POST", "/pessoas", () => ({ status: 201, corpo: { id: 1 } }));
