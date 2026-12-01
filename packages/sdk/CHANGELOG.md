@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.9.0
+
+### Minor Changes
+
+- API 1.20: campos personalizados e grupos. `camposPersonalizados.listar({ entidade, ativo? })` traz em cada campo `entidade`, `grupoId`, `ordem`, `exibirNaGrade`, `valorPadrao` e `ativo` (`ativo: false` lista os inativos). Novos `camposPersonalizados.criar(dados, { idempotencyKey })`, `atualizar(id, dados)` e `excluir(id)`, e o mesmo em `camposPersonalizados.grupos` (com `listar`). Regras da tela: `nome` e `entidade` não mudam depois de criados; `lista` exige opções (400 `ERR_CAMPO_LISTA_SEM_OPCOES`); nome repetido → 409 (`ERR_CAMPO_PERSONALIZADO_DUPLICADO` / `ERR_GRUPO_PERSONALIZADO_DUPLICADO`); excluir campo apaga os valores gravados; excluir grupo deixa os campos sem grupo. Só campos e grupos de pessoa são escritos (os de oportunidade são só leitura). Criar e editar usam `pessoas:escrever`; excluir usa `pessoas:excluir`. **Atenção:** os rótulos dos dois escopos passam a citar os campos personalizados, e um app que já tem `pessoas:escrever` passa a poder criar e editar definições de campos e grupos.
+
 ## 1.8.0
 
 ### Minor Changes

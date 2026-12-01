@@ -10,7 +10,8 @@ import type {
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Template, Ticket, TipoContato,
   TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
-  BuscaCatalogoParams, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
+  BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
+  GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo
 } from "./tipos";
@@ -332,9 +333,44 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         notificacoes: {
           enviar: (n: Notificacao) => chamar<{ enfileirada: boolean }>("POST", "/notificacoes", c, { corpo: n, repetivel: false })
         },
-        /** pessoas:ler (entidade pessoa) ou crm:ler (oportunidade). */
+        /**
+         * Ler: pessoas:ler (entidade pessoa) ou crm:ler (oportunidade). 1.20: criar e atualizar campos e grupos de
+         * pessoa com pessoas:escrever, excluir com pessoas:excluir — as mesmas regras da tela. Os de oportunidade
+         * são só leitura.
+         */
         camposPersonalizados: {
-          listar: (p: { entidade: "pessoa" | "oportunidade" }) => get<{ dados: CampoPersonalizado[] }>("/campos-personalizados", { entidade: p.entidade })
+          /** 1.20: cada campo traz entidade, grupoId, ordem, exibirNaGrade, valorPadrao e ativo; `ativo: false` lista os inativos. */
+          listar: (p: ListarCamposPersonalizadosParams) =>
+            get<{ dados: CampoPersonalizado[] }>("/campos-personalizados", {
+              entidade: p.entidade,
+              ativo: p.ativo === undefined ? undefined : String(p.ativo)
+            }),
+          /** 1.20. Nome repetido → 409 ERR_CAMPO_PERSONALIZADO_DUPLICADO; lista sem opções → 400 ERR_CAMPO_LISTA_SEM_OPCOES. */
+          criar: (dados: CriarCampoPersonalizado, o: { idempotencyKey: string }) =>
+            criar<CampoPersonalizado>("/campos-personalizados", dados, o),
+          /** 1.20. `grupoId: null` tira do grupo; `valorPadrao: null` limpa. Campo de outra empresa ou de oportunidade → 404. */
+          atualizar: (id: number, dados: DadosCampoPersonalizado) =>
+            escrever<CampoPersonalizado>("PATCH", `/campos-personalizados/${id}`, dados),
+          /**
+           * 1.20, pessoas:excluir. Exclui o campo e os valores gravados (como a tela); cada pessoa com valor recebe
+           * `pessoa.atualizada` (`complemento: "campo"`, `removido`). Repetido em 5xx: 404 = já excluído.
+           */
+          excluir: (id: number) => chamar<void>("DELETE", `/campos-personalizados/${id}`, c, { repetivel: true }),
+          /** 1.20: grupos de campos (seções da ficha). */
+          grupos: {
+            listar: (p: ListarCamposPersonalizadosParams) =>
+              get<{ dados: GrupoCampoPersonalizado[] }>("/campos-personalizados/grupos", {
+                entidade: p.entidade,
+                ativo: p.ativo === undefined ? undefined : String(p.ativo)
+              }),
+            /** 1.20. Nome repetido → 409 ERR_GRUPO_PERSONALIZADO_DUPLICADO. */
+            criar: (dados: CriarGrupoCampoPersonalizado, o: { idempotencyKey: string }) =>
+              criar<GrupoCampoPersonalizado>("/campos-personalizados/grupos", dados, o),
+            atualizar: (id: number, dados: DadosGrupoCampoPersonalizado) =>
+              escrever<GrupoCampoPersonalizado>("PATCH", `/campos-personalizados/grupos/${id}`, dados),
+            /** 1.20, pessoas:excluir. Os campos do grupo não são excluídos: ficam sem grupo (`grupoId: null`). */
+            excluir: (id: number) => chamar<void>("DELETE", `/campos-personalizados/grupos/${id}`, c, { repetivel: true })
+          }
         },
         /** crm:ler / crm:escrever. */
         crm: {

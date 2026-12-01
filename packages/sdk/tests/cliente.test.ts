@@ -310,8 +310,62 @@ describe("criarCliente: API 1.19", () => {
   });
 
   it("rótulos de pessoas:escrever e pessoas:excluir citam os catálogos", () => {
-    expect(CATALOGO_ESCOPOS["pessoas:escrever"].rotulo).toMatch(/tipos de pessoa e tags/);
-    expect(CATALOGO_ESCOPOS["pessoas:excluir"].rotulo).toMatch(/tipos de pessoa e tags/);
+    expect(CATALOGO_ESCOPOS["pessoas:escrever"].rotulo).toMatch(/tipos de pessoa, tags/);
+    expect(CATALOGO_ESCOPOS["pessoas:excluir"].rotulo).toMatch(/tipos de pessoa, tags/);
+  });
+});
+
+describe("criarCliente: API 1.20", () => {
+  it("camposPersonalizados: listar com ativo, criar com Idempotency-Key, atualizar e excluir", async () => {
+    const campo = {
+      id: 7, entidade: "pessoa", nome: "segmento", rotulo: "Segmento", tipo: "lista", obrigatorio: false,
+      opcoes: ["A"], grupoId: 2, ordem: 0, exibirNaGrade: false, valorPadrao: null, ativo: true
+    };
+    nucleo.quando("GET", "/campos-personalizados", () => ({ dados: [campo] }));
+    nucleo.quando("POST", "/campos-personalizados", () => ({ status: 201, corpo: campo }));
+    nucleo.quando("PATCH", "/campos-personalizados/:id", req => ({ ...campo, id: Number(req.params.id), grupoId: null }));
+    nucleo.quando("DELETE", "/campos-personalizados/:id", () => ({ status: 204 }));
+    const cp = cliente().empresa(3).camposPersonalizados;
+
+    expect((await cp.listar({ entidade: "pessoa", ativo: false })).dados[0]?.grupoId).toBe(2);
+    expect(ultima().consulta).toEqual({ entidade: "pessoa", ativo: "false" });
+    await cp.listar({ entidade: "oportunidade" });
+    expect(ultima().consulta).toEqual({ entidade: "oportunidade" });
+
+    await cp.criar({ nome: "segmento", rotulo: "Segmento", tipo: "lista", opcoes: ["A"] }, { idempotencyKey: "k3" });
+    expect([ultima().metodo, ultima().caminho, ultima().headers["idempotency-key"]]).toEqual(["POST", "/campos-personalizados", "k3"]);
+    expect((await cp.atualizar(7, { grupoId: null })).grupoId).toBeNull();
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["PATCH", "/campos-personalizados/7", { grupoId: null }]);
+    await cp.excluir(7);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/campos-personalizados/7"]);
+  });
+
+  it("camposPersonalizados.grupos: listar, criar, atualizar e excluir", async () => {
+    const grupo = {
+      id: 2, entidade: "pessoa", nome: "Perfil", descricao: null, cor: "#112233", icone: null, ordem: 0,
+      expandidoPadrao: true, ativo: true
+    };
+    nucleo.quando("GET", "/campos-personalizados/grupos", () => ({ dados: [grupo] }));
+    nucleo.quando("POST", "/campos-personalizados/grupos", () => ({ status: 201, corpo: grupo }));
+    nucleo.quando("PATCH", "/campos-personalizados/grupos/:id", req => ({ ...grupo, id: Number(req.params.id), ativo: false }));
+    nucleo.quando("DELETE", "/campos-personalizados/grupos/:id", () => ({ status: 204 }));
+    const g = cliente().empresa(3).camposPersonalizados.grupos;
+
+    expect((await g.listar({ entidade: "pessoa" })).dados[0]?.nome).toBe("Perfil");
+    expect(ultima().consulta).toEqual({ entidade: "pessoa" });
+    await g.criar({ nome: "Perfil", cor: "#112233" }, { idempotencyKey: "k4" });
+    expect([ultima().metodo, ultima().caminho, ultima().corpo, ultima().headers["idempotency-key"]]).toEqual([
+      "POST", "/campos-personalizados/grupos", { nome: "Perfil", cor: "#112233" }, "k4"
+    ]);
+    expect((await g.atualizar(2, { ativo: false })).ativo).toBe(false);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["PATCH", "/campos-personalizados/grupos/2"]);
+    await g.excluir(2);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/campos-personalizados/grupos/2"]);
+  });
+
+  it("rótulos de pessoas:escrever e pessoas:excluir citam os campos personalizados", () => {
+    expect(CATALOGO_ESCOPOS["pessoas:escrever"].rotulo).toMatch(/tipos de pessoa, tags e campos personalizados/);
+    expect(CATALOGO_ESCOPOS["pessoas:excluir"].rotulo).toMatch(/tipos de pessoa, tags e campos personalizados/);
   });
 });
 

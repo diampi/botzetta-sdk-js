@@ -366,14 +366,8 @@ export interface CriarPessoa extends DadosPessoa {
   campos?: { campoId: number; valor: unknown }[];
 }
 
-export interface CampoPersonalizado {
-  id: number;
-  nome: string;
-  rotulo: string;
-  tipo: string;
-  obrigatorio: boolean;
-  opcoes: unknown[] | null;
-}
+// 1.20: campos personalizados e grupos ficam em arquivo próprio (limite de tamanho do arquivo).
+export type * from "./tiposCamposPersonalizados";
 
 export interface EstagioPipeline {
   id: number;

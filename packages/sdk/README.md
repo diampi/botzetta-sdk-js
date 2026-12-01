@@ -180,6 +180,22 @@ await e.tiposPessoa.excluir(tipo.id); // vinculado a alguma pessoa → 409 ERR_P
 await e.tags.excluir(5);               // apaga os vínculos e gera pessoa.atualizada (complemento "tag", removido)
 ```
 
+### Campos personalizados e grupos (API 1.20)
+
+O app mantém as definições dos campos personalizados de pessoa e os grupos (seções da ficha) como a tela: criar e editar com `pessoas:escrever`, excluir com `pessoas:excluir`.
+
+```ts
+const grupo = await e.camposPersonalizados.grupos.criar({ nome: "Perfil", cor: "#3B82F6" }, { idempotencyKey: randomUUID() });
+const campo = await e.camposPersonalizados.criar(
+  { nome: "segmento", rotulo: "Segmento", tipo: "lista", opcoes: ["Varejo", "Indústria"], grupoId: grupo.id },
+  { idempotencyKey: randomUUID() }
+); // lista sem opções → 400 ERR_CAMPO_LISTA_SEM_OPCOES; nome repetido → 409 ERR_CAMPO_PERSONALIZADO_DUPLICADO
+await e.camposPersonalizados.atualizar(campo.id, { rotulo: "Segmento de mercado" }); // nome e entidade não mudam
+const { dados: inativos } = await e.camposPersonalizados.listar({ entidade: "pessoa", ativo: false });
+await e.camposPersonalizados.grupos.excluir(grupo.id); // os campos ficam sem grupo
+await e.camposPersonalizados.excluir(campo.id);        // apaga os valores e gera pessoa.atualizada (complemento "campo")
+```
+
 ## 4. Webhook
 
 ```ts
