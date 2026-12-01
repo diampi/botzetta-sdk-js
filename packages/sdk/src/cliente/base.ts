@@ -186,10 +186,14 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
               uf: p.uf,
               cidadeId: p.cidadeId === undefined ? undefined : String(p.cidadeId),
               origemCadastro: p.origemCadastro,
+              recusaMensagens: p.recusaMensagens === undefined ? undefined : String(p.recusaMensagens),
+              tipos: lista(p.tipos),
+              atualizadoDesde:
+                p.atualizadoDesde instanceof Date ? p.atualizadoDesde.toISOString() : p.atualizadoDesde,
               pagina: p.pagina,
               porPagina: p.porPagina
             }),
-          /** Inclui tags, campos, statusCadastro, (1.12) contatos, documentos, endereços e tipos e (1.13) nacionalidade, estado civil, profissão e origem. */
+          /** Inclui tags, campos, statusCadastro, (1.12) contatos, documentos, endereços e tipos, (1.13) nacionalidade, estado civil, profissão e origem e (1.17) observação. */
           obter: (id: number) => get<PessoaDetalhe>(`/pessoas/${id}`),
           /** pessoas:escrever. Sempre cria (nunca deduplica). */
           criar: (dados: CriarPessoa, o: { idempotencyKey: string }) => criar<PessoaDetalhe>("/pessoas", dados, o),
@@ -202,6 +206,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           remover: (id: number) => chamar<void>("DELETE", `/pessoas/${id}`, c, { repetivel: true }),
           /** Substitui as tags da pessoa. */
           definirTags: (id: number, tags: number[]) => escrever<{ tags: Tag[] }>("PUT", `/pessoas/${id}/tags`, { tags }),
+          /** Grava só os campos enviados. 1.17: `valor: null` remove o valor. */
           salvarCampos: (id: number, campos: { campoId: number; valor: unknown }[]) =>
             escrever<{ campos: CampoValor[] }>("PUT", `/pessoas/${id}/campos`, { campos }),
           /** 1.12: substitui os tipos da pessoa (ids de `tiposPessoa.listar()`; lista vazia remove todos). */
@@ -212,7 +217,17 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           documentos: complemento<DocumentoPessoa, CriarDocumentoPessoa, DadosDocumentoPessoa>("documentos"),
           /** 1.12: `listar` traz o padrão primeiro. */
           enderecos: complemento<EnderecoPessoa, CriarEnderecoPessoa, DadosEnderecoPessoa>("enderecos"),
-          /** Só liga o opt-out (desfazer é da própria pessoa ou da tela do núcleo). */
+          /**
+           * 1.17, pessoas:escrever: registra que a pessoa recusa mensagens (antigo opt-out). Envios de app para
+           * ela passam a ser recusados (422 ERR_DESTINO_OPT_OUT) e os follow-ups do CRM são cancelados. Idempotente.
+           */
+          registrarRecusa: (id: number) => escrever<PessoaDetalhe>("POST", `/pessoas/${id}/recusa-mensagens`),
+          /**
+           * 1.17, pessoas:escrever: desfaz a recusa (a pessoa volta a aceitar mensagens). LGPD: só com consentimento
+           * comprovado (formulário, contrato); a ação é auditada e gera `pessoa.atualizada`. Idempotente.
+           */
+          desfazerRecusa: (id: number) => chamar<PessoaDetalhe>("DELETE", `/pessoas/${id}/recusa-mensagens`, c, { repetivel: true }),
+          /** @deprecated 1.17: use `registrarRecusa` (mesmo efeito). A rota antiga sai na API 1.21. */
           optOut: (id: number) => escrever<PessoaDetalhe>("POST", `/pessoas/${id}/opt-out`),
           aniversariantes: (b: BuscaAniversariantes) =>
             chamar<{ dados: Aniversariante[]; total: number }>("POST", "/pessoas/aniversariantes", c, { corpo: b, repetivel: true }),
@@ -238,7 +253,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         /** 1.12, pessoas:ler: catálogo global de cidades (IBGE), paginado. */
         cidades: {
           listar: (p: ListarCidadesParams = {}) =>
-            get<Paginado<Cidade>>("/cidades", { busca: p.busca, uf: p.uf, pagina: p.pagina, porPagina: p.porPagina })
+            get<Paginado<Cidade>>("/cidades", { busca: p.busca, uf: p.uf, ibge: p.ibge, pagina: p.pagina, porPagina: p.porPagina })
         },
         templates: {
           listar: (p: { whatsappId?: number } = {}) => get<{ dados: Template[] }>("/templates", { whatsappId: p.whatsappId }),

@@ -19,7 +19,7 @@ export type EstadoCivilPessoa = "solteiro" | "casado" | "divorciado" | "viuvo" |
 export type OrigemCadastroPessoa = "manual" | "automatico" | "importacao";
 
 /** 1.14: onde a `busca` procura (OR entre os campos). Sem `buscarEm`: nome e documento. */
-export type CampoBuscaPessoa = "nome" | "nomeFantasia" | "documento" | "telefone" | "cidade" | "uf";
+export type CampoBuscaPessoa = "nome" | "nomeFantasia" | "documento" | "telefone" | "cidade" | "uf" | "codigo";
 
 export interface ListarPessoasParams {
   ids?: number[];
@@ -44,6 +44,15 @@ export interface ListarPessoasParams {
   cidadeId?: number;
   /** 1.14 */
   origemCadastro?: OrigemCadastroPessoa;
+  /** 1.17: `true` = só quem recusa mensagens; `false` = só quem aceita. */
+  recusaMensagens?: boolean;
+  /** 1.17: tem algum destes tipos (ids de `tiposPessoa.listar()`). */
+  tipos?: number[];
+  /**
+   * 1.17: alterados a partir deste instante (data e hora ISO 8601 **com fuso**, ou um `Date`). Para
+   * sincronizar: guarde o instante de início da leitura e percorra todas as páginas.
+   */
+  atualizadoDesde?: string | Date;
   pagina?: number;
   porPagina?: number;
 }
@@ -55,9 +64,32 @@ export interface PessoaResumo {
   dataNascimento: string | null;
   sexo: string | null;
   ativo: boolean;
+  /**
+   * @deprecated 1.17: use `recusaMensagens` (mesmo valor). O núcleo para de enviar `optOut` na API 1.21.
+   */
   optOut: boolean;
   /** 1.13: também na listagem. Opcional no tipo só para não quebrar quem monta o objeto; a API 1.13 sempre envia. */
   statusCadastro?: StatusCadastroPessoa;
+  /**
+   * 1.17: o que a lista da tela mostra (este e os próximos são opcionais no tipo só para não quebrar quem
+   * monta o objeto; a API 1.17 ou mais nova sempre envia). `null`: cadastro antigo sem natureza.
+   */
+  natureza?: "PF" | "PJ" | null;
+  origemCadastro?: OrigemCadastroPessoa;
+  /** ISO 8601 (UTC). */
+  criadoEm?: string;
+  /** ISO 8601 (UTC). */
+  atualizadoEm?: string;
+  /** CPF (PF) ou CNPJ (PJ), como gravado (com máscara). */
+  documento?: string | null;
+  /** Cidade do endereço padrão. */
+  cidade?: CidadeResumo | null;
+  /** 1º telefone da lista da tela: WhatsApp do atendimento, depois celular e fixos. */
+  telefone?: string | null;
+  /** 1.17 (antigo opt-out): a pessoa pediu para não receber mensagens; o envio é recusado com ERR_DESTINO_OPT_OUT. */
+  recusaMensagens?: boolean;
+  /** 1.17: quando a recusa foi registrada (ISO 8601); `null` sem recusa. */
+  recusaMensagensEm?: string | null;
 }
 
 export interface Pessoa extends PessoaResumo {
@@ -86,14 +118,18 @@ export interface Aniversariante {
   nome: string;
   dataNascimento: string;
   contatoWhatsapp: string;
-  /** Pediu para não receber mensagens: o envio será recusado com ERR_DESTINO_OPT_OUT. */
+  /** @deprecated 1.17: use `recusaMensagens`. Sai na API 1.21. */
   optOut?: boolean;
+  /** 1.17: pediu para não receber mensagens; o envio será recusado com ERR_DESTINO_OPT_OUT. */
+  recusaMensagens?: boolean;
 }
 
 export interface PreviaAniversariantes {
   total: number;
-  /** Quantas das pessoas do total têm opt-out e não vão receber. */
+  /** @deprecated 1.17: use `totalRecusaMensagens`. Sai na API 1.21. */
   totalOptOut?: number;
+  /** 1.17: quantas das pessoas do total recusam mensagens e não vão receber. */
+  totalRecusaMensagens?: number;
   amostra: { id: number; nome: string }[];
 }
 
@@ -137,8 +173,10 @@ export interface Contato {
   numero: string;
   grupo: boolean;
   pessoaId: number | null;
-  /** A pessoa vinculada pediu para não receber mensagens (o envio será recusado). Grupo: sempre false. */
+  /** @deprecated 1.17: use `recusaMensagens`. Sai na API 1.21. */
   optOut: boolean;
+  /** 1.17: a pessoa vinculada pediu para não receber mensagens (o envio será recusado). Grupo: sempre false. */
+  recusaMensagens?: boolean;
   fotoUrl: string | null;
 }
 
@@ -249,7 +287,8 @@ export interface PessoaDetalhe extends Pessoa {
   nacionalidade?: string | null;
   estadoCivil?: EstadoCivilPessoa | null;
   profissao?: string | null;
-  origemCadastro?: OrigemCadastroPessoa;
+  /** 1.17 */
+  observacao?: string | null;
   tags: Tag[];
   campos: CampoValor[];
   /** 1.12: contatos da ficha (WhatsApp, e-mail, telefones). */
@@ -493,12 +532,18 @@ export interface CriarContatoPessoa {
 /** Alterar contato: só os campos enviados mudam (ao menos um). */
 export type DadosContatoPessoa = Partial<CriarContatoPessoa>;
 
-/** Tipo de documento da empresa (GET /tipos-documento). */
-export type TipoDocumento = ItemSimples;
+/** Tipo de documento (GET /tipos-documento). */
+export interface TipoDocumento extends ItemSimples {
+  /** 1.17: cpf, cnpj, rg… (a tela usa para a máscara); `null` sem referência. No documento da pessoa não vem. */
+  referencia?: string | null;
+}
 /** Tipo de endereço da empresa (GET /tipos-endereco). */
 export type TipoEndereco = ItemSimples;
 /** Tipo da pessoa da empresa: cliente, fornecedor... (GET /tipos-pessoa). */
-export type TipoPessoa = ItemSimples;
+export interface TipoPessoa extends ItemSimples {
+  /** 1.17 */
+  cor?: string | null;
+}
 
 export interface DocumentoPessoa {
   id: number;
@@ -551,6 +596,8 @@ export interface ListarCidadesParams {
   busca?: string;
   /** UF com 2 letras. */
   uf?: string;
+  /** 1.17: código IBGE do município (7 dígitos). */
+  ibge?: string;
   pagina?: number;
   /** Padrão 50, máximo 200. */
   porPagina?: number;

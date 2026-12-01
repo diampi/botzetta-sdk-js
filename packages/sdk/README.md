@@ -136,6 +136,25 @@ const r = await botzetta.empresa(companyId).mensagens.enviar(
 r.ticketId; // ticket usado
 ```
 
+### Lista completa, filtros novos e recusa de mensagens (API 1.17)
+
+O item de `pessoas.listar` traz o que a lista da tela mostra: `natureza`, `origemCadastro`, `criadoEm`, `atualizadoEm`, `documento` (CPF ou CNPJ), `cidade` (do endereço padrão), `telefone`, `recusaMensagens` e `recusaMensagensEm`. A ficha (`obter`) traz também `observacao` e a `cor` de cada tipo. Filtros novos: `recusaMensagens`, `tipos`, `buscarEm: ["codigo"]` e `atualizadoDesde` (data e hora com fuso, ou um `Date`), para sincronizar só o que mudou.
+
+```ts
+const inicio = new Date();
+const mudaram = await e.pessoas.listar({ atualizadoDesde: ultimaSincronizacao, porPagina: 200 }); // percorra todas as páginas
+ultimaSincronizacao = inicio;
+const clientesQueAceitam = await e.pessoas.listar({ tipos: [clienteId], recusaMensagens: false });
+```
+
+**Recusa de mensagens (antigo opt-out).** `recusaMensagens: true` = a pessoa pediu para não receber mensagens; envios de app para ela são recusados com 422 `ERR_DESTINO_OPT_OUT` (o código do erro não mudou). `pessoas.registrarRecusa(id)` registra; `pessoas.desfazerRecusa(id)` desfaz. Desfazer só com consentimento comprovado (formulário, contrato): a ação é auditada e gera `pessoa.atualizada`. Os nomes antigos (`optOut`, `totalOptOut`, `pessoas.optOut`) continuam funcionando, marcados `@deprecated`, e saem na API 1.21.
+
+```ts
+await e.pessoas.desfazerRecusa(42); // a pessoa assinou o termo de consentimento
+```
+
+`salvarCampos` com `valor: null` remove o valor. `pessoa.atualizada` passa a avisar também mudanças de tags (`complemento: "tag"`, `id` = tag) e de campos personalizados (`complemento: "campo"`, `id` = `campoId`). `tiposDocumento.listar()` traz `referencia` (`cpf`, `cnpj`, `rg`…) e `cidades.listar({ ibge })` acha a cidade pelo código IBGE.
+
 ## 4. Webhook
 
 ```ts

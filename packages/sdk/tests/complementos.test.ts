@@ -206,7 +206,7 @@ describe("API 1.12: contexto de pessoa.atualizada", () => {
     expect(contextoComplementoPessoa({ ...base, contexto: undefined })).toBeNull();
     expect(contextoComplementoPessoa({ ...base, contexto: { pessoaId: 7 } })).toBeNull();
     expect(contextoComplementoPessoa({ ...base, evento: "pessoa.criada" })).toBeNull();
-    expect(contextoComplementoPessoa({ ...base, contexto: { ...base.contexto, complemento: "campo" } })).toBeNull();
+    expect(contextoComplementoPessoa({ ...base, contexto: { ...base.contexto, complemento: "oportunidade" } })).toBeNull();
     expect(contextoComplementoPessoa({ ...base, contexto: { ...base.contexto, acao: "movido" } })).toBeNull();
     expect(contextoComplementoPessoa({ ...base, contexto: { ...base.contexto, id: null } })).toBeNull();
   });

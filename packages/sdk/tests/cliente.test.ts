@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { CATALOGO_ESCOPOS, CATALOGO_EVENTOS, ESCOPOS, criarCliente, criarClienteBase, NucleoErro, type ArmazenamentoTokens, type ContextoChamada } from "../src";
+import { CATALOGO_ESCOPOS, CATALOGO_EVENTOS, ESCOPOS, criarCliente, criarClienteBase, contextoComplementoPessoa, NucleoErro, type ArmazenamentoTokens, type ContextoChamada } from "../src";
 import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
 import { chaveTeste } from "./chaveTeste";
 
@@ -191,6 +191,53 @@ describe("API 1.14", () => {
     expect(ESCOPOS).toContain("pessoas:excluir");
     expect(CATALOGO_ESCOPOS["pessoas:excluir"].risco).toBe("alto");
     expect(CATALOGO_EVENTOS["pessoa.removida"]).toEqual({ escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa excluída" });
+  });
+});
+
+describe("criarCliente: API 1.17", () => {
+  it("pessoas.listar envia os filtros novos; recusa de mensagens registra e desfaz", async () => {
+    nucleo.quando("GET", "/pessoas", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    nucleo.quando("POST", "/pessoas/:id/recusa-mensagens", req => ({ id: Number(req.params.id), recusaMensagens: true }));
+    nucleo.quando("DELETE", "/pessoas/:id/recusa-mensagens", req => ({ id: Number(req.params.id), recusaMensagens: false }));
+    nucleo.quando("GET", "/cidades", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    const e = cliente().empresa(3);
+
+    await e.pessoas.listar({
+      recusaMensagens: false,
+      tipos: [2, 3],
+      buscarEm: ["codigo"],
+      busca: "17",
+      atualizadoDesde: new Date("2026-11-30T13:00:00Z")
+    });
+    expect(ultima().consulta).toEqual({
+      recusaMensagens: "false",
+      tipos: "2,3",
+      buscarEm: "codigo",
+      busca: "17",
+      atualizadoDesde: "2026-11-30T13:00:00.000Z"
+    });
+    await e.pessoas.listar({ atualizadoDesde: "2026-11-30T10:00:00-03:00" });
+    expect(ultima().consulta).toEqual({ atualizadoDesde: "2026-11-30T10:00:00-03:00" });
+
+    expect((await e.pessoas.registrarRecusa(5)).recusaMensagens).toBe(true);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["POST", "/pessoas/5/recusa-mensagens"]);
+    expect((await e.pessoas.desfazerRecusa(5)).recusaMensagens).toBe(false);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/pessoas/5/recusa-mensagens"]);
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+
+    await e.cidades.listar({ ibge: "3550308" });
+    expect(ultima().consulta).toEqual({ ibge: "3550308" });
+  });
+
+  it("contextoComplementoPessoa aceita tag e campo", () => {
+    const ev = (contexto: Record<string, unknown>) => ({ evento: "pessoa.atualizada", contexto }) as never;
+    expect(contextoComplementoPessoa(ev({ pessoaId: 1, complemento: "tag", acao: "criado", id: 4 }))).toEqual({
+      pessoaId: 1,
+      complemento: "tag",
+      acao: "criado",
+      id: 4
+    });
+    expect(contextoComplementoPessoa(ev({ pessoaId: 1, complemento: "campo", acao: "removido", id: 9 }))?.complemento).toBe("campo");
   });
 });
 

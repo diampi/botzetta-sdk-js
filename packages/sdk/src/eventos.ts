@@ -58,8 +58,8 @@ export interface EventoWebhook {
   ocorridoEm: string;
 }
 
-/** 1.12: complemento da pessoa que mudou em `pessoa.atualizada`. */
-export type ComplementoPessoa = "contato" | "documento" | "endereco" | "tipo";
+/** 1.12: complemento da pessoa que mudou em `pessoa.atualizada`. 1.17: + `tag` e `campo` (campo personalizado). */
+export type ComplementoPessoa = "contato" | "documento" | "endereco" | "tipo" | "tag" | "campo";
 export type AcaoComplementoPessoa = "criado" | "alterado" | "removido";
 
 /** Contexto de `pessoa.atualizada` quando o que mudou foi um complemento da pessoa (1.12). */
@@ -67,16 +67,20 @@ export interface ContextoComplementoPessoa {
   pessoaId: number;
   complemento: ComplementoPessoa;
   acao: AcaoComplementoPessoa;
-  /** Id do contato, documento ou endereço; em `tipo`, o id do tipo da pessoa (GET /tipos-pessoa). */
+  /**
+   * Id do contato, documento ou endereço; em `tipo`, o id do tipo da pessoa (GET /tipos-pessoa); 1.17: em
+   * `tag`, o id da tag (só `criado`/`removido`); em `campo`, o `campoId` do campo personalizado.
+   */
   id: number;
 }
 
-const COMPLEMENTOS: readonly string[] = ["contato", "documento", "endereco", "tipo"];
+const COMPLEMENTOS: readonly string[] = ["contato", "documento", "endereco", "tipo", "tag", "campo"];
 const ACOES: readonly string[] = ["criado", "alterado", "removido"];
 
 /**
  * Devolve o contexto tipado quando o evento é `pessoa.atualizada` de um complemento (contato,
- * documento, endereço ou tipo); `null` nos demais casos, inclusive quando mudou a própria pessoa.
+ * documento, endereço, tipo e, desde a 1.17, tag e campo personalizado); `null` nos demais casos,
+ * inclusive quando mudou a própria pessoa.
  */
 export function contextoComplementoPessoa(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoComplementoPessoa | null {
   const c = evento.contexto;
@@ -105,6 +109,10 @@ export type CampoPessoa =
   | "ativo"
   | "statusCadastro"
   | "origemCadastro"
+  /** 1.17 (antigo opt-out) */
+  | "recusaMensagens"
+  | "recusaMensagensEm"
+  /** @deprecated 1.17: vem junto com `recusaMensagens` até a API 1.21. */
   | "optOut";
 
 /** Contexto de `pessoa.atualizada` quando mudaram os dados da própria pessoa (1.13). */
