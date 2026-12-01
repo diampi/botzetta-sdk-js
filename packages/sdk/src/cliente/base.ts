@@ -236,8 +236,27 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         },
         contatos: {
           listar: (p: ListarContatosParams = {}) =>
-            get<Paginado<Contato>>("/contatos", { ids: lista(p.ids), busca: p.busca, pagina: p.pagina, porPagina: p.porPagina }),
-          obter: (id: number) => get<Contato>(`/contatos/${id}`)
+            get<Paginado<Contato>>("/contatos", {
+              ids: lista(p.ids),
+              busca: p.busca,
+              pessoaId: p.pessoaId,
+              pagina: p.pagina,
+              porPagina: p.porPagina
+            }),
+          obter: (id: number) => get<Contato>(`/contatos/${id}`),
+          /**
+           * 1.18, pessoas:escrever: vincula o canal (contato do atendimento) à pessoa, como a ficha. Canal já
+           * vinculado a outra pessoa passa para esta. Os tickets do canal acompanham. Gera `pessoa.atualizada`
+           * (`complemento: "canal"`). Contato ou pessoa de outra empresa → 404.
+           */
+          vincularPessoa: (id: number, pessoaId: number) => escrever<Contato>("PUT", `/contatos/${id}/pessoa`, { pessoaId }),
+          /** 1.18, pessoas:escrever: desvincula o canal da pessoa. Sem vínculo → 400 ERR_CONTATO_SEM_PESSOA. */
+          desvincularPessoa: (id: number) => chamar<Contato>("DELETE", `/contatos/${id}/pessoa`, c, { repetivel: true }),
+          /**
+           * 1.18, pessoas:escrever: marca (`true`) ou desmarca o canal padrão da pessoa. Marcar desmarca os outros
+           * canais do mesmo tipo da mesma pessoa. Contato sem pessoa → 400 ERR_CONTATO_SEM_PESSOA.
+           */
+          definirCanalPadrao: (id: number, canalPadrao: boolean) => escrever<Contato>("PATCH", `/contatos/${id}`, { canalPadrao })
         },
         whatsapps: {
           listar: () => get<{ dados: Whatsapp[] }>("/whatsapps"),

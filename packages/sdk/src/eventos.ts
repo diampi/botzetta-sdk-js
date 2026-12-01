@@ -58,8 +58,11 @@ export interface EventoWebhook {
   ocorridoEm: string;
 }
 
-/** 1.12: complemento da pessoa que mudou em `pessoa.atualizada`. 1.17: + `tag` e `campo` (campo personalizado). */
-export type ComplementoPessoa = "contato" | "documento" | "endereco" | "tipo" | "tag" | "campo";
+/**
+ * 1.12: complemento da pessoa que mudou em `pessoa.atualizada`. 1.17: + `tag` e `campo` (campo personalizado).
+ * 1.18: + `canal` (contato do atendimento vinculado, desvinculado ou marcado/desmarcado como padrão).
+ */
+export type ComplementoPessoa = "contato" | "documento" | "endereco" | "tipo" | "tag" | "campo" | "canal";
 export type AcaoComplementoPessoa = "criado" | "alterado" | "removido";
 
 /** Contexto de `pessoa.atualizada` quando o que mudou foi um complemento da pessoa (1.12). */
@@ -69,12 +72,14 @@ export interface ContextoComplementoPessoa {
   acao: AcaoComplementoPessoa;
   /**
    * Id do contato, documento ou endereço; em `tipo`, o id do tipo da pessoa (GET /tipos-pessoa); 1.17: em
-   * `tag`, o id da tag (só `criado`/`removido`); em `campo`, o `campoId` do campo personalizado.
+   * `tag`, o id da tag (só `criado`/`removido`); em `campo`, o `campoId` do campo personalizado; 1.18: em
+   * `canal`, o id do contato do atendimento (GET /contatos/:id). Revincular a outra pessoa gera `removido` para a
+   * pessoa anterior e `criado` para a nova; `alterado` = mudou o canal padrão.
    */
   id: number;
 }
 
-const COMPLEMENTOS: readonly string[] = ["contato", "documento", "endereco", "tipo", "tag", "campo"];
+const COMPLEMENTOS: readonly string[] = ["contato", "documento", "endereco", "tipo", "tag", "campo", "canal"];
 const ACOES: readonly string[] = ["criado", "alterado", "removido"];
 
 /**

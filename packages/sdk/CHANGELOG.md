@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.7.0
+
+### Minor Changes
+
+- API 1.18: canal ↔ pessoa. `Contato` ganha `canalPadrao` (a ★ da ficha: no máximo um padrão por pessoa e tipo de canal) e `contatos.listar` aceita `pessoaId` (só os canais da pessoa). Novos `contatos.vincularPessoa(id, pessoaId)` (`PUT /contatos/:id/pessoa`; revincular troca a pessoa, como a ficha), `contatos.desvincularPessoa(id)` (`DELETE /contatos/:id/pessoa`; sem vínculo → 400 `ERR_CONTATO_SEM_PESSOA`) e `contatos.definirCanalPadrao(id, canalPadrao)` (`PATCH /contatos/:id`), todos com o escopo `pessoas:escrever`, cujo rótulo passa a citar os canais vinculados. `ComplementoPessoa` ganha `canal`: vincular, desvincular e trocar o padrão geram `pessoa.atualizada`.
+
 ## 1.6.0
 
 ### Minor Changes

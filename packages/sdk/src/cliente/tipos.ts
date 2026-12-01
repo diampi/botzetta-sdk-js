@@ -178,11 +178,18 @@ export interface Contato {
   /** 1.17: a pessoa vinculada pediu para não receber mensagens (o envio será recusado). Grupo: sempre false. */
   recusaMensagens?: boolean;
   fotoUrl: string | null;
+  /**
+   * 1.18: canal padrão da pessoa para este tipo de canal (a ★ da ficha). Há no máximo um por pessoa e canal.
+   * Sem pessoa: false.
+   */
+  canalPadrao?: boolean;
 }
 
 export interface ListarContatosParams {
   ids?: number[];
   busca?: string;
+  /** 1.18: só os canais vinculados a esta pessoa (pessoa de outra empresa: lista vazia). */
+  pessoaId?: number;
   pagina?: number;
   porPagina?: number;
 }

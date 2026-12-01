@@ -155,6 +155,19 @@ await e.pessoas.desfazerRecusa(42); // a pessoa assinou o termo de consentimento
 
 `salvarCampos` com `valor: null` remove o valor. `pessoa.atualizada` passa a avisar também mudanças de tags (`complemento: "tag"`, `id` = tag) e de campos personalizados (`complemento: "campo"`, `id` = `campoId`). `tiposDocumento.listar()` traz `referencia` (`cpf`, `cnpj`, `rg`…) e `cidades.listar({ ibge })` acha a cidade pelo código IBGE.
 
+### Canais da pessoa (API 1.18)
+
+Canal = contato do atendimento (`contatos`), por onde a conversa acontece. A ficha da pessoa vincula, desvincula e marca o canal padrão (★); a API faz o mesmo, com o escopo `pessoas:escrever`. `contatos.listar({ pessoaId })` traz só os canais da pessoa, e cada `Contato` diz se é o `canalPadrao`.
+
+```ts
+await e.contatos.vincularPessoa(contatoId, pessoaId); // canal de outra pessoa passa para esta; os tickets do canal acompanham
+await e.contatos.definirCanalPadrao(contatoId, true); // desmarca os outros canais do mesmo tipo da pessoa
+await e.contatos.desvincularPessoa(contatoId);        // sem vínculo → 400 ERR_CONTATO_SEM_PESSOA
+const canais = await e.contatos.listar({ pessoaId });
+```
+
+As três ações geram `pessoa.atualizada` com `complemento: "canal"` e `id` = contato. Revincular a outra pessoa gera `removido` para a anterior e `criado` para a nova.
+
 ## 4. Webhook
 
 ```ts

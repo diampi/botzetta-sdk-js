@@ -241,6 +241,32 @@ describe("criarCliente: API 1.17", () => {
   });
 });
 
+describe("criarCliente: API 1.18", () => {
+  it("contatos: filtro pessoaId, vincular, desvincular e canal padrão", async () => {
+    nucleo.quando("GET", "/contatos", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    nucleo.quando("PUT", "/contatos/:id/pessoa", req => contatoDeTeste(Number(req.params.id), { pessoaId: 7 }));
+    nucleo.quando("DELETE", "/contatos/:id/pessoa", req => contatoDeTeste(Number(req.params.id)));
+    nucleo.quando("PATCH", "/contatos/:id", req => contatoDeTeste(Number(req.params.id), { pessoaId: 7, canalPadrao: true }));
+    const c = cliente().empresa(3).contatos;
+
+    await c.listar({ pessoaId: 7, busca: "ana" });
+    expect(ultima().consulta).toEqual({ pessoaId: "7", busca: "ana" });
+
+    expect((await c.vincularPessoa(4, 7)).pessoaId).toBe(7);
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["PUT", "/contatos/4/pessoa", { pessoaId: 7 }]);
+    expect((await c.desvincularPessoa(4)).pessoaId).toBeNull();
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/contatos/4/pessoa"]);
+    expect((await c.definirCanalPadrao(4, true)).canalPadrao).toBe(true);
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["PATCH", "/contatos/4", { canalPadrao: true }]);
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+  });
+
+  it("contextoComplementoPessoa aceita canal", () => {
+    const ev = { evento: "pessoa.atualizada", contexto: { pessoaId: 1, complemento: "canal", acao: "removido", id: 4 } } as never;
+    expect(contextoComplementoPessoa(ev)?.complemento).toBe("canal");
+  });
+});
+
 describe("criarCliente: API 1.6", () => {
   it("pessoas: criar exige Idempotency-Key; atualizar/tags/campos/opt-out usam o método certo", async () => {
     nucleo.quando("POST", "/pessoas", () => ({ status: 201, corpo: { id: 1 } }));
