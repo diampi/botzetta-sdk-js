@@ -229,8 +229,6 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
            * comprovado (formulário, contrato); a ação é auditada e gera `pessoa.atualizada`. Idempotente.
            */
           desfazerRecusa: (id: number) => chamar<PessoaDetalhe>("DELETE", `/pessoas/${id}/recusa-mensagens`, c, { repetivel: true }),
-          /** @deprecated 1.17: use `registrarRecusa` (mesmo efeito). A rota antiga sai na API 1.21. */
-          optOut: (id: number) => escrever<PessoaDetalhe>("POST", `/pessoas/${id}/opt-out`),
           aniversariantes: (b: BuscaAniversariantes) =>
             chamar<{ dados: Aniversariante[]; total: number }>("POST", "/pessoas/aniversariantes", c, { corpo: b, repetivel: true }),
           previaAniversariantes: (b: { filtros?: FiltrosAniversariante } = {}) =>

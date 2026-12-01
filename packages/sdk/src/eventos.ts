@@ -116,9 +116,7 @@ export type CampoPessoa =
   | "origemCadastro"
   /** 1.17 (antigo opt-out) */
   | "recusaMensagens"
-  | "recusaMensagensEm"
-  /** @deprecated 1.17: vem junto com `recusaMensagens` até a API 1.21. */
-  | "optOut";
+  | "recusaMensagensEm";
 
 /** Contexto de `pessoa.atualizada` quando mudaram os dados da própria pessoa (1.13). */
 export interface ContextoCamposPessoa {

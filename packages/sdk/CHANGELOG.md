@@ -1,5 +1,21 @@
 # @botzetta/sdk
 
+## 1.10.0
+
+### Minor Changes
+
+- **Mudança incompatível numa minor (exceção ao SemVer, decisão de 2026-12-01).** API 1.21: os nomes em inglês da recusa de mensagens foram removidos, como avisado na 1.6.0. **O que mudou e como migrar:**
+  
+  | Antes (removido) | Agora |
+  |---|---|
+  | `pessoas.optOut(id)` (`POST /pessoas/:id/opt-out`) | `pessoas.registrarRecusa(id)` (`POST /pessoas/:id/recusa-mensagens`) |
+  | `optOut` em `PessoaResumo`/`PessoaDetalhe`, `Contato` e `Aniversariante` | `recusaMensagens` (mesmo valor) |
+  | `optOutEm` | `recusaMensagensEm` |
+  | `totalOptOut` em `PreviaAniversariantes` | `totalRecusaMensagens` |
+  | `"optOut"` em `CampoPessoa` (`contexto.campos` de `pessoa.atualizada`) | `"recusaMensagens"` |
+  
+  O código de erro `ERR_DESTINO_OPT_OUT` **não muda**. O núcleo 1.21 não envia mais os campos antigos e `POST /pessoas/:id/opt-out` responde 404.
+
 ## 1.9.0
 
 ### Minor Changes

@@ -147,7 +147,7 @@ ultimaSincronizacao = inicio;
 const clientesQueAceitam = await e.pessoas.listar({ tipos: [clienteId], recusaMensagens: false });
 ```
 
-**Recusa de mensagens (antigo opt-out).** `recusaMensagens: true` = a pessoa pediu para não receber mensagens; envios de app para ela são recusados com 422 `ERR_DESTINO_OPT_OUT` (o código do erro não mudou). `pessoas.registrarRecusa(id)` registra; `pessoas.desfazerRecusa(id)` desfaz. Desfazer só com consentimento comprovado (formulário, contrato): a ação é auditada e gera `pessoa.atualizada`. Os nomes antigos (`optOut`, `totalOptOut`, `pessoas.optOut`) continuam funcionando, marcados `@deprecated`, e saem na API 1.21.
+**Recusa de mensagens (antigo opt-out).** `recusaMensagens: true` = a pessoa pediu para não receber mensagens; envios de app para ela são recusados com 422 `ERR_DESTINO_OPT_OUT` (o código do erro não mudou). `pessoas.registrarRecusa(id)` registra; `pessoas.desfazerRecusa(id)` desfaz. Desfazer só com consentimento comprovado (formulário, contrato): a ação é auditada e gera `pessoa.atualizada`. Os nomes antigos (`optOut`, `optOutEm`, `totalOptOut`, `pessoas.optOut`) foram removidos na API 1.21 (SDK 1.10): use `recusaMensagens`, `recusaMensagensEm`, `totalRecusaMensagens` e `pessoas.registrarRecusa`.
 
 ```ts
 await e.pessoas.desfazerRecusa(42); // a pessoa assinou o termo de consentimento

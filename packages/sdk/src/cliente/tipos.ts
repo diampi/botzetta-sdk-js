@@ -64,10 +64,6 @@ export interface PessoaResumo {
   dataNascimento: string | null;
   sexo: string | null;
   ativo: boolean;
-  /**
-   * @deprecated 1.17: use `recusaMensagens` (mesmo valor). O núcleo para de enviar `optOut` na API 1.21.
-   */
-  optOut: boolean;
   /** 1.13: também na listagem. Opcional no tipo só para não quebrar quem monta o objeto; a API 1.13 sempre envia. */
   statusCadastro?: StatusCadastroPessoa;
   /**
@@ -118,16 +114,12 @@ export interface Aniversariante {
   nome: string;
   dataNascimento: string;
   contatoWhatsapp: string;
-  /** @deprecated 1.17: use `recusaMensagens`. Sai na API 1.21. */
-  optOut?: boolean;
   /** 1.17: pediu para não receber mensagens; o envio será recusado com ERR_DESTINO_OPT_OUT. */
   recusaMensagens?: boolean;
 }
 
 export interface PreviaAniversariantes {
   total: number;
-  /** @deprecated 1.17: use `totalRecusaMensagens`. Sai na API 1.21. */
-  totalOptOut?: number;
   /** 1.17: quantas das pessoas do total recusam mensagens e não vão receber. */
   totalRecusaMensagens?: number;
   amostra: { id: number; nome: string }[];
@@ -200,8 +192,6 @@ export interface Contato {
   numero: string;
   grupo: boolean;
   pessoaId: number | null;
-  /** @deprecated 1.17: use `recusaMensagens`. Sai na API 1.21. */
-  optOut: boolean;
   /** 1.17: a pessoa vinculada pediu para não receber mensagens (o envio será recusado). Grupo: sempre false. */
   recusaMensagens?: boolean;
   fotoUrl: string | null;
@@ -311,7 +301,7 @@ export interface CampoValor {
 }
 
 /**
- * GET /pessoas/:id (e as respostas de criar, atualizar e opt-out) traz também tags, campos, status do
+ * GET /pessoas/:id (e as respostas de criar, atualizar e da recusa de mensagens) traz também tags, campos, status do
  * cadastro e, desde a API 1.12, os complementos da pessoa. A API 1.12 ou mais nova sempre envia os
  * complementos; eles são opcionais no tipo só para não quebrar quem monta um `PessoaDetalhe` (ex.: testes).
  */

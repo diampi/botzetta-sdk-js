@@ -24,7 +24,7 @@ const instalacoes: ArmazenamentoTokens = {
 };
 const cliente = () => criarCliente({ url: nucleo.url, clientId: "c", chave: chaveTeste, timeoutMs: 2000, tokensInstalacao: instalacoes });
 const ultima = () => nucleo.chamadas.at(-1)!;
-const contatoDeTeste = (id: number, parcial: Record<string, unknown> = {}) => ({ id, nome: `Contato ${id}`, numero: "5511999990000", grupo: false, pessoaId: null, optOut: false, fotoUrl: null, ...parcial });
+const contatoDeTeste = (id: number, parcial: Record<string, unknown> = {}) => ({ id, nome: `Contato ${id}`, numero: "5511999990000", grupo: false, pessoaId: null, recusaMensagens: false, fotoUrl: null, ...parcial });
 
 describe("criarCliente", () => {
   it("envia o token da empresa e o X-Request-Id", async () => {
@@ -370,12 +370,12 @@ describe("criarCliente: API 1.20", () => {
 });
 
 describe("criarCliente: API 1.6", () => {
-  it("pessoas: criar exige Idempotency-Key; atualizar/tags/campos/opt-out usam o método certo", async () => {
+  it("pessoas: criar exige Idempotency-Key; atualizar/tags/campos/recusa usam o método certo", async () => {
     nucleo.quando("POST", "/pessoas", () => ({ status: 201, corpo: { id: 1 } }));
     nucleo.quando("PATCH", "/pessoas/:id", req => ({ id: Number(req.params.id) }));
     nucleo.quando("PUT", "/pessoas/:id/tags", () => ({ tags: [] }));
     nucleo.quando("PUT", "/pessoas/:id/campos", () => ({ campos: [] }));
-    nucleo.quando("POST", "/pessoas/:id/opt-out", req => ({ id: Number(req.params.id), optOut: true }));
+    nucleo.quando("POST", "/pessoas/:id/recusa-mensagens", req => ({ id: Number(req.params.id), recusaMensagens: true }));
     const p = cliente().empresa(3).pessoas;
 
     await p.criar({ natureza: "PF", nome: "Ana", contatos: [{ tipo: "whatsapp", valor: "5511999990000" }] }, { idempotencyKey: "lead-1" });
@@ -388,7 +388,8 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().corpo).toEqual({ tags: [4, 5] });
     await p.salvarCampos(1, [{ campoId: 9, valor: "x" }]);
     expect(ultima().corpo).toEqual({ campos: [{ campoId: 9, valor: "x" }] });
-    expect((await p.optOut(1)).optOut).toBe(true);
+    expect((await p.registrarRecusa(1)).recusaMensagens).toBe(true);
+    expect("optOut" in p).toBe(false);
     expect(ultima().headers["idempotency-key"]).toBeUndefined();
   });
 
