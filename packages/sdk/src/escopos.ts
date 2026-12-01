@@ -48,7 +48,7 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "midias:escrever": { rotulo: "Enviar e apagar arquivos e mídias do app", risco: "medio" },
   "realtime:emitir": { rotulo: "Atualizar as telas em tempo real", risco: "baixo" },
   "notificacoes:enviar": { rotulo: "Enviar notificações aos usuários", risco: "baixo" },
-  "pessoas:escrever": { rotulo: "Criar e editar pessoas, tags, campos personalizados e opt-out", risco: "medio" },
+  "pessoas:escrever": { rotulo: "Criar e editar pessoas, tags, campos personalizados e a recusa de mensagens", risco: "medio" },
   "crm:ler": { rotulo: "Ver pipelines, etapas e oportunidades", risco: "medio" },
   "crm:escrever": { rotulo: "Criar, mover e encerrar oportunidades", risco: "medio" },
   "tickets:ler": { rotulo: "Ver os atendimentos (tickets)", risco: "medio" },

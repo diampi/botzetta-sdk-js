@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- API 1.17: paridade da pessoa com a tela. `PessoaResumo` ganha `natureza`, `origemCadastro`, `criadoEm`, `atualizadoEm`, `documento`, `cidade`, `telefone`, `recusaMensagens` e `recusaMensagensEm`; `PessoaDetalhe` ganha `observacao`; `TipoPessoa.cor`, `TipoDocumento.referencia`, `Contato.recusaMensagens`, `Aniversariante.recusaMensagens` e `PreviaAniversariantes.totalRecusaMensagens`. `pessoas.listar` aceita `recusaMensagens`, `tipos`, `atualizadoDesde` e `buscarEm: "codigo"`; `cidades.listar` aceita `ibge`. Novos `pessoas.registrarRecusa(id)` e `pessoas.desfazerRecusa(id)` (recusa de mensagens, antigo opt-out). `ComplementoPessoa` ganha `tag` e `campo`; `CampoPessoa` ganha `recusaMensagens` e `recusaMensagensEm`.
+- API 1.17: paridade da pessoa com a tela. `PessoaResumo` ganha `natureza`, `origemCadastro`, `criadoEm`, `atualizadoEm`, `documento`, `cidade`, `telefone`, `recusaMensagens` e `recusaMensagensEm`; `PessoaDetalhe` ganha `observacao`; `TipoPessoa.cor`, `TipoDocumento.referencia`, `Contato.recusaMensagens`, `Aniversariante.recusaMensagens` e `PreviaAniversariantes.totalRecusaMensagens`. `pessoas.listar` aceita `recusaMensagens`, `tipos`, `atualizadoDesde` e `buscarEm: "codigo"`; `cidades.listar` aceita `ibge`. Novos `pessoas.registrarRecusa(id)` e `pessoas.desfazerRecusa(id)` (recusa de mensagens, antigo opt-out). `ComplementoPessoa` ganha `tag` e `campo`; `CampoPessoa` ganha `recusaMensagens` e `recusaMensagensEm`. O rótulo de consentimento de `pessoas:escrever` passa a dizer "recusa de mensagens" em vez de "opt-out".
 
 ### Deprecations
 
