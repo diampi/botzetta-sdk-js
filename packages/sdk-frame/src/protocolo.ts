@@ -49,6 +49,11 @@ export interface ContextoFrame {
   empresa: { id: number; nome: string };
   usuario: { id: number; nome: string };
   tema: Tema;
+  /**
+   * Idioma da interface do host (BCP 47, ex.: "pt-BR"). Hoje o host envia sempre "pt-BR".
+   * Opcional: host anterior ao campo não envia (trate ausência como "pt-BR").
+   */
+  idioma?: string;
   /** Caminho relativo à rotaBase que o host abriu (ex.: "notas/1?x=2"). */
   rota: string;
   extensao?: { ponto: "ticket.acoes"; id: string; ticket: TicketDaExtensao };

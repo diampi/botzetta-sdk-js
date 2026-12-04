@@ -73,6 +73,14 @@ describe("iniciarFrame", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
+  it("idioma: repassa o idioma do host (BCP 47) e fica ausente quando um host antigo não envia", async () => {
+    const cliente = await conectar(contexto({ idioma: "pt-BR" }));
+    expect(cliente.obterContexto().idioma).toBe("pt-BR");
+    cliente.encerrar();
+    const antigo = await conectar();
+    expect(antigo.obterContexto().idioma).toBeUndefined();
+  });
+
   it("CA2: ignora contexto de origem fora de origensHost, de outra janela ou fora do envelope", async () => {
     vi.useFakeTimers();
     const p = iniciarFrame({ origensHost: [HOST], timeoutMs: 1000 }, { janela: window, pai });

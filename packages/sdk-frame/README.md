@@ -20,7 +20,7 @@ try {
   // Só aceita mensagens do window.parent vindas destas origens.
   const botzetta = await iniciarFrame({ origensHost: ["https://app.botzetta.com.br"] });
 
-  const ctx = botzetta.obterContexto(); // { empresa, usuario, tema, rota, app, token, expiraEm, extensao? }
+  const ctx = botzetta.obterContexto(); // { empresa, usuario, tema, idioma?, rota, app, token, expiraEm, extensao? }
 
   // Token "usuario" para o backend do seu app. O host renova quando falta menos de 30 s.
   const token = await botzetta.obterToken();
@@ -45,7 +45,7 @@ try {
 | Método | O que faz |
 |---|---|
 | `iniciarFrame({ origensHost, timeoutMs? })` | Conecta ao host e resolve com o cliente. Rejeita com `ErroFrame` se a página não estiver num iframe ou se o host não responder (padrão 10 s) |
-| `obterContexto()` | Empresa, usuário, tema, rota, app e, em extensões, os dados do ponto de extensão |
+| `obterContexto()` | Empresa, usuário, tema, idioma (BCP 47, ex.: `"pt-BR"`; ausente em host antigo), rota, app e, em extensões, os dados do ponto de extensão |
 | `obterToken()` | Token `usuario` válido |
 | `navegar(caminho)` | Abre um caminho do Botzetta (ex.: `"/pessoas/42"`) |
 | `abrirPessoa(id)` | Abre o cadastro da pessoa |

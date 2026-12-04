@@ -1,5 +1,11 @@
 # @botzetta/sdk-frame
 
+## 1.1.0
+
+### Minor Changes
+
+- `ContextoFrame.idioma` (opcional): idioma da interface do host em BCP 47 (hoje sempre `"pt-BR"`). Campo aditivo do protocolo `frame/1`; host anterior ao campo não o envia, então trate a ausência como `"pt-BR"`.
+
 ## 1.0.1
 
 ### Patch Changes
