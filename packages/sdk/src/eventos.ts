@@ -23,6 +23,8 @@ export const CATALOGO_EVENTOS = {
   "ticket.aberto": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "Ticket aberto ou reaberto" },
   "ticket.transferido": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "Ticket transferido de fila ou atendente" },
   "ticket.fechado": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "Ticket fechado" },
+  /** 1.24: o app responsável pela conversa mudou (um app assumiu ou liberou, o atendente assumiu ou o ticket fechou). Veja `contextoAppResponsavel`. */
+  "ticket.app-responsavel-alterado": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "App responsável pela conversa mudou" },
   "mensagem.recebida": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem recebida do contato" },
   "mensagem.enviada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem enviada ao contato" }
 } as const satisfies Record<string, { escopo: string | null; recursoTipo: string; rotulo: string }>;
@@ -52,8 +54,9 @@ export interface EventoWebhook {
    * Só ids relacionados (ex.: ticketId e contatoId em mensagem.*) e, em `pessoa.atualizada` de um
    * complemento (1.12), os rótulos `complemento` e `acao` (veja `contextoComplementoPessoa`) e, quando
    * mudou a própria pessoa (1.13), os nomes dos campos em `campos` (veja `contextoCamposPessoa`). Nunca dado pessoal.
+   * 1.24: valores `boolean` (ex.: `primeiraMensagem` e `iaDesativada` em `mensagem.recebida`; veja `contextoMensagem`).
    */
-  contexto?: Record<string, number | number[] | string | string[] | null>;
+  contexto?: Record<string, number | number[] | string | string[] | boolean | null>;
   /** ISO 8601. Use para ordenar. */
   ocorridoEm: string;
 }
@@ -136,6 +139,69 @@ export function contextoCamposPessoa(evento: Pick<EventoWebhook, "evento" | "con
   if (typeof pessoaId !== "number" || !Array.isArray(campos)) return null;
   if (!campos.every(x => typeof x === "string")) return null;
   return { pessoaId, campos: campos as CampoPessoa[] };
+}
+
+/** 1.24: por que o app responsável mudou em `ticket.app-responsavel-alterado`. */
+export type MotivoAppResponsavel = "assumido" | "liberado" | "humano" | "fechado";
+
+/** Contexto de `ticket.app-responsavel-alterado` (1.24). O ticket está em `recurso.id`. */
+export interface ContextoAppResponsavel {
+  contatoId: number | null;
+  /** Slug do app que atende agora; null = nenhum app (atendente humano ou fila). */
+  appResponsavel: string | null;
+  appResponsavelAnterior: string | null;
+  /**
+   * `assumido`/`liberado`: um app chamou `tickets.assumir`/`tickets.liberar`; `humano`: um atendente assumiu
+   * o ticket (o app é liberado na hora); `fechado`: o ticket fechou. Versões novas podem acrescentar motivos.
+   */
+  motivo: MotivoAppResponsavel;
+}
+
+/** Devolve o contexto tipado de `ticket.app-responsavel-alterado` (API 1.24 ou mais nova); `null` nos demais casos. */
+export function contextoAppResponsavel(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoAppResponsavel | null {
+  const c = evento.contexto;
+  if (evento.evento !== "ticket.app-responsavel-alterado" || !c) return null;
+  const texto = (v: unknown): v is string | null => v === null || typeof v === "string";
+  const { contatoId, appResponsavel, appResponsavelAnterior, motivo } = c;
+  if (!texto(appResponsavel) || !texto(appResponsavelAnterior) || typeof motivo !== "string") return null;
+  return {
+    contatoId: typeof contatoId === "number" ? contatoId : null,
+    appResponsavel,
+    appResponsavelAnterior,
+    motivo: motivo as MotivoAppResponsavel
+  };
+}
+
+/** Contexto de `mensagem.recebida`/`mensagem.enviada`. Os campos da 1.24 faltam em eventos de núcleos mais antigos. */
+export interface ContextoMensagem {
+  ticketId: number;
+  contatoId: number | null;
+  /** 1.24 */
+  whatsappId?: number | null;
+  /** 1.24: status do ticket quando a mensagem foi gravada (`open`, `pending`, `closed`...). */
+  ticketStatus?: string | null;
+  /** 1.24: slug do app que atende a conversa (null = nenhum). */
+  appResponsavel?: string | null;
+  /** 1.24, só `mensagem.recebida`: é a primeira mensagem do ticket (mesma regra dos gatilhos do núcleo). */
+  primeiraMensagem?: boolean;
+  /** 1.24, só `mensagem.recebida`: a IA está desligada para o contato (`contatos.desativarIa`). */
+  iaDesativada?: boolean;
+}
+
+/** Devolve o contexto tipado de `mensagem.recebida`/`mensagem.enviada`; `null` nos demais casos. */
+export function contextoMensagem(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoMensagem | null {
+  const c = evento.contexto;
+  if ((evento.evento !== "mensagem.recebida" && evento.evento !== "mensagem.enviada") || !c) return null;
+  if (typeof c.ticketId !== "number") return null;
+  const num = (v: unknown) => (typeof v === "number" ? v : null);
+  const txt = (v: unknown) => (typeof v === "string" ? v : null);
+  const r: ContextoMensagem = { ticketId: c.ticketId, contatoId: num(c.contatoId) };
+  if ("whatsappId" in c) r.whatsappId = num(c.whatsappId);
+  if ("ticketStatus" in c) r.ticketStatus = txt(c.ticketStatus);
+  if ("appResponsavel" in c) r.appResponsavel = txt(c.appResponsavel);
+  if (typeof c.primeiraMensagem === "boolean") r.primeiraMensagem = c.primeiraMensagem;
+  if (typeof c.iaDesativada === "boolean") r.iaDesativada = c.iaDesativada;
+  return r;
 }
 
 /** Cabeçalhos do POST do webhook (sem o prefixo X-). */

@@ -256,7 +256,14 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
            * 1.18, pessoas:escrever: marca (`true`) ou desmarca o canal padrão da pessoa. Marcar desmarca os outros
            * canais do mesmo tipo da mesma pessoa. Contato sem pessoa → 400 ERR_CONTATO_SEM_PESSOA.
            */
-          definirCanalPadrao: (id: number, canalPadrao: boolean) => escrever<Contato>("PATCH", `/contatos/${id}`, { canalPadrao })
+          definirCanalPadrao: (id: number, canalPadrao: boolean) => escrever<Contato>("PATCH", `/contatos/${id}`, { canalPadrao }),
+          /**
+           * 1.24, tickets:escrever: desliga a IA para o contato (`iaDesativada: true`): o atendimento automático não
+           * responde mais a ele até `reativarIa`. Idempotente. Grupo → 400 ERR_VALIDACAO.
+           */
+          desativarIa: (id: number) => escrever<Contato>("POST", `/contatos/${id}/ia-desativada`),
+          /** 1.24, tickets:escrever: religa a IA para o contato (`iaDesativada: false`). Idempotente. */
+          reativarIa: (id: number) => chamar<Contato>("DELETE", `/contatos/${id}/ia-desativada`, c, { repetivel: true })
         },
         whatsapps: {
           listar: () => get<{ dados: Whatsapp[] }>("/whatsapps"),
@@ -397,7 +404,18 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           anotar: (id: number, texto: string, o: { idempotencyKey: string }) => criar<NotaTicket>(`/tickets/${id}/notas`, { texto }, o),
           transferir: (id: number, p: TransferirTicket, o: { idempotencyKey: string }) => criar<Ticket>(`/tickets/${id}/transferir`, p, o),
           /** Sem `enviarDespedida: true`, não manda mensagem ao cliente. */
-          fechar: (id: number, p: { enviarDespedida?: boolean }, o: { idempotencyKey: string }) => criar<Ticket>(`/tickets/${id}/fechar`, p, o)
+          fechar: (id: number, p: { enviarDespedida?: boolean }, o: { idempotencyKey: string }) => criar<Ticket>(`/tickets/${id}/fechar`, p, o),
+          /**
+           * 1.24, tickets:escrever: o app passa a ser o responsável pela conversa (`appResponsavel` = slug do app).
+           * Idempotente (já é do app → 200). Ticket com atendente → 409 ERR_TICKET_COM_HUMANO; com outro app → 409
+           * ERR_TICKET_COM_OUTRO_APP; fechado → 400 ERR_VALIDACAO. Só token de app (chave de integração → 403).
+           */
+          assumir: (id: number) => escrever<Ticket>("POST", `/tickets/${id}/assumir`),
+          /**
+           * 1.24, tickets:escrever: o app deixa de ser o responsável (`appResponsavel: null`). Sem responsável → 200;
+           * de outro app → 409 ERR_TICKET_COM_OUTRO_APP. Para passar a um atendente, libere e depois `transferir`.
+           */
+          liberar: (id: number) => escrever<Ticket>("POST", `/tickets/${id}/liberar`)
         },
         /**
          * 1.15, só chave de integração: webhooks:ler / webhooks:escrever. A chave vê e altera só os webhooks

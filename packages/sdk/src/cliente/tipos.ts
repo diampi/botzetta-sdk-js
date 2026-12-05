@@ -200,6 +200,11 @@ export interface Contato {
    * Sem pessoa: false.
    */
   canalPadrao?: boolean;
+  /**
+   * 1.24: a IA está desligada para este contato (o atendimento automático não responde). Ligue e desligue com
+   * `contatos.desativarIa`/`contatos.reativarIa` (escopo tickets:escrever).
+   */
+  iaDesativada?: boolean;
 }
 
 export interface ListarContatosParams {
@@ -447,6 +452,11 @@ export interface Ticket {
   whatsappId: number | null;
   canal: string | null;
   naoLidas: number;
+  /**
+   * 1.24: slug do app que atende a conversa (`tickets.assumir`/`tickets.liberar`); null = nenhum app. Um atendente
+   * assumindo o ticket ou o ticket fechando limpa o campo (evento `ticket.app-responsavel-alterado`).
+   */
+  appResponsavel?: string | null;
   criadoEm: string;
   atualizadoEm: string;
 }

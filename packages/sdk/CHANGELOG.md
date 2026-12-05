@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.11.0
+
+### Minor Changes
+
+- API 1.24: app responsável pela conversa e IA do contato. `Ticket.appResponsavel` (slug do app que atende ou null), `tickets.assumir(id)` e `tickets.liberar(id)` (tickets:escrever, só token de app; 409 `ERR_TICKET_COM_HUMANO`/`ERR_TICKET_COM_OUTRO_APP`, 400 `ERR_VALIDACAO` para ticket fechado). `Contato.iaDesativada`, `contatos.desativarIa(id)` e `contatos.reativarIa(id)` (tickets:escrever). Evento novo `ticket.app-responsavel-alterado` (tickets:ler) com `contextoAppResponsavel`. `mensagem.recebida`/`mensagem.enviada` ganham `whatsappId`, `ticketStatus` e `appResponsavel` no contexto; `mensagem.recebida` também `primeiraMensagem` e `iaDesativada` (`contextoMensagem`). O tipo de `EventoWebhook.contexto` passa a aceitar `boolean`.
+
 ## 1.10.0
 
 ### Minor Changes

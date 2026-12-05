@@ -196,6 +196,18 @@ await e.camposPersonalizados.grupos.excluir(grupo.id); // os campos ficam sem gr
 await e.camposPersonalizados.excluir(campo.id);        // apaga os valores e gera pessoa.atualizada (complemento "campo")
 ```
 
+### App responsável pela conversa e IA do contato (API 1.24)
+
+O ticket tem no máximo um app responsável (`appResponsavel`, o slug do app). O app assume para atender e libera para devolver a conversa; um atendente assumindo o ticket (tela ou API) ou o ticket fechando libera o app na hora. Cada mudança gera `ticket.app-responsavel-alterado` (`tickets:ler`).
+
+```ts
+const t = await e.tickets.assumir(ticketId);  // tickets:escrever; já é seu → 200; atendente → 409 ERR_TICKET_COM_HUMANO; outro app → 409 ERR_TICKET_COM_OUTRO_APP
+await e.tickets.liberar(ticketId);            // depois, se for o caso, tickets.transferir para a fila/atendente
+await e.contatos.desativarIa(contatoId);      // iaDesativada: true (tickets:escrever); reativarIa religa
+```
+
+`mensagem.recebida` traz no contexto `whatsappId`, `ticketStatus`, `appResponsavel`, `primeiraMensagem` e `iaDesativada` (use `contextoMensagem(evento)`); o evento de dono, `contextoAppResponsavel(evento)`.
+
 ## 4. Webhook
 
 ```ts

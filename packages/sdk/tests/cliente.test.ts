@@ -423,6 +423,21 @@ describe("criarCliente: API 1.6", () => {
     expect((await t.fechar(8, {}, { idempotencyKey: "f1" })).status).toBe("closed");
   });
 
+  it("1.24: assumir/liberar o ticket e ligar/desligar a IA do contato", async () => {
+    nucleo.quando("POST", "/tickets/:id/assumir", req => ({ id: Number(req.params.id), appResponsavel: "agenteia" }));
+    nucleo.quando("POST", "/tickets/:id/liberar", req => ({ id: Number(req.params.id), appResponsavel: null }));
+    nucleo.quando("POST", "/contatos/:id/ia-desativada", req => ({ id: Number(req.params.id), iaDesativada: true }));
+    nucleo.quando("DELETE", "/contatos/:id/ia-desativada", req => ({ id: Number(req.params.id), iaDesativada: false }));
+    const e = cliente().empresa(3);
+    expect((await e.tickets.assumir(8)).appResponsavel).toBe("agenteia");
+    expect(ultima().metodo).toBe("POST");
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+    expect((await e.tickets.liberar(8)).appResponsavel).toBeNull();
+    expect((await e.contatos.desativarIa(5)).iaDesativada).toBe(true);
+    expect((await e.contatos.reativarIa(5)).iaDesativada).toBe(false);
+    expect(ultima().metodo).toBe("DELETE");
+  });
+
   it("histórico: repassa o cursor e o iterador segue até proximoCursor = null", async () => {
     nucleo.quando("GET", "/tickets/:id/mensagens", req => {
       const cursor = req.consulta.cursor;

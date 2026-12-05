@@ -15,11 +15,16 @@ export {
   TOLERANCIA_WEBHOOK_SEGUNDOS,
   contextoComplementoPessoa,
   contextoCamposPessoa,
+  contextoAppResponsavel,
+  contextoMensagem,
   type Evento,
   type EventoWebhook,
   type ComplementoPessoa,
   type AcaoComplementoPessoa,
   type ContextoComplementoPessoa,
   type CampoPessoa,
-  type ContextoCamposPessoa
+  type ContextoCamposPessoa,
+  type ContextoAppResponsavel,
+  type MotivoAppResponsavel,
+  type ContextoMensagem
 } from "./eventos";

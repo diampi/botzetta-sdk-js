@@ -1,7 +1,7 @@
 // API 1.12: complementos da pessoa (contatos, documentos, endereços e tipos), catálogos e o contexto
 // de `pessoa.atualizada`.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { contextoCamposPessoa, contextoComplementoPessoa, criarCliente, NucleoErro, type ArmazenamentoTokens, type EventoWebhook, type PessoaDetalhe } from "../src";
+import { contextoAppResponsavel, contextoCamposPessoa, contextoComplementoPessoa, contextoMensagem, criarCliente, NucleoErro, type ArmazenamentoTokens, type EventoWebhook, type PessoaDetalhe } from "../src";
 import { contextoComplementoPessoa as doCatalogo } from "../src/catalogos";
 import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
 import { chaveTeste } from "./chaveTeste";
@@ -234,5 +234,36 @@ describe("API 1.13: paridade com a tela", () => {
     expect(contextoCamposPessoa({ ...base, evento: "pessoa.criada" })).toBeNull();
     expect(contextoCamposPessoa({ ...base, contexto: { pessoaId: 7, complemento: "endereco", acao: "alterado", id: 31 } })).toBeNull();
     expect(contextoCamposPessoa({ ...base, contexto: { pessoaId: 7, campos: [1, 2] } })).toBeNull();
+  });
+});
+
+describe("1.24: contexto de mensagem e do app responsável", () => {
+  const msg: EventoWebhook = {
+    id: "evt_1",
+    evento: "mensagem.recebida",
+    versao: "1",
+    companyId: 3,
+    recurso: { tipo: "mensagem", id: 90 },
+    contexto: { ticketId: 8, contatoId: 5, whatsappId: 2, ticketStatus: "pending", appResponsavel: null, primeiraMensagem: true, iaDesativada: false },
+    ocorridoEm: "2026-12-04T12:00:00.000Z"
+  };
+
+  it("contextoMensagem tipa os campos da 1.24 e aceita eventos antigos", () => {
+    expect(contextoMensagem(msg)).toEqual({ ticketId: 8, contatoId: 5, whatsappId: 2, ticketStatus: "pending", appResponsavel: null, primeiraMensagem: true, iaDesativada: false });
+    expect(contextoMensagem({ ...msg, contexto: { ticketId: 8, contatoId: 5 } })).toEqual({ ticketId: 8, contatoId: 5 });
+    expect(contextoMensagem({ ...msg, evento: "pessoa.criada" })).toBeNull();
+    expect(contextoMensagem({ ...msg, contexto: { contatoId: 5 } })).toBeNull();
+  });
+
+  it("contextoAppResponsavel", () => {
+    const ev: EventoWebhook = {
+      ...msg,
+      evento: "ticket.app-responsavel-alterado",
+      recurso: { tipo: "ticket", id: 8 },
+      contexto: { contatoId: 5, appResponsavel: null, appResponsavelAnterior: "agenteia", motivo: "humano" }
+    };
+    expect(contextoAppResponsavel(ev)).toEqual({ contatoId: 5, appResponsavel: null, appResponsavelAnterior: "agenteia", motivo: "humano" });
+    expect(contextoAppResponsavel(msg)).toBeNull();
+    expect(contextoAppResponsavel({ ...ev, contexto: { contatoId: 5, appResponsavel: 1, motivo: "x" } })).toBeNull();
   });
 });
