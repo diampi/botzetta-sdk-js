@@ -13,7 +13,8 @@ import type {
   BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
-  WebhookEmpresa, WebhookEmpresaComSegredo
+  WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
+  IntegracaoCopiada
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -394,7 +395,12 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             mover: (id: number, p: { estagioId: number; pipelineId?: number }) => escrever<Oportunidade>("POST", `/oportunidades/${id}/mover`, p),
             ganhar: (id: number) => escrever<Oportunidade>("POST", `/oportunidades/${id}/ganhar`),
             perder: (id: number, p: { motivoPerdaId: number; observacao?: string }) => escrever<Oportunidade>("POST", `/oportunidades/${id}/perder`, p),
-            reabrir: (id: number) => escrever<Oportunidade>("POST", `/oportunidades/${id}/reabrir`)
+            reabrir: (id: number) => escrever<Oportunidade>("POST", `/oportunidades/${id}/reabrir`),
+            /** 1.25, crm:ler: follow-ups da oportunidade (próximas ações), mais próximos primeiro. */
+            followups: (id: number) => get<{ dados: FollowupOportunidade[] }>(`/oportunidades/${id}/followups`),
+            /** 1.25, crm:escrever: agenda um follow-up. `envioAutomatico` só com `tipo: "whatsapp"` e `mensagem`, e exige também `mensagens:enviar`. */
+            criarFollowup: (id: number, dados: CriarFollowup, o: { idempotencyKey: string }) =>
+              criar<FollowupOportunidade>(`/oportunidades/${id}/followups`, dados, o)
           }
         },
         /** tickets:ler / tickets:escrever. */
@@ -408,14 +414,44 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           /**
            * 1.24, tickets:escrever: o app passa a ser o responsável pela conversa (`appResponsavel` = slug do app).
            * Idempotente (já é do app → 200). Ticket com atendente → 409 ERR_TICKET_COM_HUMANO; com outro app → 409
-           * ERR_TICKET_COM_OUTRO_APP; fechado → 400 ERR_VALIDACAO. Só token de app (chave de integração → 403).
+           * ERR_TICKET_COM_OUTRO_APP; fechado → 400 ERR_VALIDACAO. 1.25: só app interno (parceiro e chave → 403
+           * ERR_ATOR_NAO_PERMITIDO).
            */
           assumir: (id: number) => escrever<Ticket>("POST", `/tickets/${id}/assumir`),
           /**
            * 1.24, tickets:escrever: o app deixa de ser o responsável (`appResponsavel: null`). Sem responsável → 200;
            * de outro app → 409 ERR_TICKET_COM_OUTRO_APP. Para passar a um atendente, libere e depois `transferir`.
+           * 1.25: só app interno.
            */
-          liberar: (id: number) => escrever<Ticket>("POST", `/tickets/${id}/liberar`)
+          liberar: (id: number) => escrever<Ticket>("POST", `/tickets/${id}/liberar`),
+          /**
+           * 1.25, mensagens:enviar: mostra "digitando…" (ou "gravando áudio…") ao cliente; `parado` encerra. Não grava
+           * nada. Conexão desconectada → 409 ERR_WHATSAPP_DESCONECTADO.
+           */
+          digitando: (id: number, estado: EstadoDigitando = "digitando") =>
+            chamar<void>("POST", `/tickets/${id}/digitando`, c, { corpo: { estado }, repetivel: true }),
+          /**
+           * 1.25, tickets:escrever: vincula uma tag (de `tags.listar()`) ao ticket. Idempotente. Devolve as tags do
+           * ticket (as raias do kanban ficam de fora e não são tocadas). Tag de outra empresa ou do kanban → 404.
+           */
+          adicionarTag: (id: number, tagId: number) => escrever<{ tags: Tag[] }>("POST", `/tickets/${id}/tags`, { tagId }),
+          /** 1.25, tickets:escrever: desvincula a tag. Não vinculada → 200 sem mudança. */
+          removerTag: (id: number, tagId: number) =>
+            chamar<{ tags: Tag[] }>("DELETE", `/tickets/${id}/tags/${tagId}`, c, { repetivel: true })
+        },
+        /** 1.25: dados da empresa do token (sem escopo). */
+        empresa: { obter: () => get<Empresa>("/empresa") },
+        /**
+         * 1.25, integracoes:copiar — só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO).
+         */
+        integracoes: {
+          /** Integrações da empresa, sem segredo (`tipo` filtra, ex.: "openai"). */
+          listar: (p: { tipo?: string } = {}) => get<{ dados: IntegracaoResumo[] }>("/integracoes", { tipo: p.tipo }),
+          /**
+           * Copia a chave (OpenAI ou ElevenLabs) em claro. A resposta é `no-store` e auditada; guarde a chave cifrada
+           * e nunca em log. Inativa, sem chave ou de outro tipo → 400 ERR_VALIDACAO.
+           */
+          copiar: (id: number) => chamar<IntegracaoCopiada>("POST", `/integracoes/${id}/copiar`, c, { corpo: {}, repetivel: true })
         },
         /**
          * 1.15, só chave de integração: webhooks:ler / webhooks:escrever. A chave vê e altera só os webhooks

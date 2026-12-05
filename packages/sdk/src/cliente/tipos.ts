@@ -236,6 +236,10 @@ export interface EnviarMensagem {
     parametros?: Record<string, string | number> | null;
     /** No máximo 1 mídia. */
     midiaIds?: number[] | null;
+    /** 1.25: a mídia (exatamente 1, `audio/*`; prefira OGG/Opus) sai como mensagem de voz. Senão → 400. */
+    voz?: boolean;
+    /** 1.25, só com `voz`: texto do áudio, gravado como transcrição na conversa do ticket (até 4096). */
+    transcricao?: string | null;
   };
   usuarioId?: number | null;
   /**
@@ -363,14 +367,18 @@ export interface CriarPessoa extends DadosPessoa {
 
 // 1.20: campos personalizados e grupos ficam em arquivo próprio (limite de tamanho do arquivo).
 export type * from "./tiposCamposPersonalizados";
+export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença e integrações
 
 export interface EstagioPipeline {
   id: number;
   nome: string;
   ordem: number;
   cor: string | null;
-  tipo: "padrao" | "ganho" | "perda";
+  /** "entrada" = entrada de leads. */
+  tipo: "padrao" | "entrada" | "ganho" | "perda";
   ativo: boolean;
+  /** 1.25: referência estável do estágio (slug), igual entre ambientes e imune a renomeação. */
+  referencia: string | null;
 }
 
 export interface Pipeline {

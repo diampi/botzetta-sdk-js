@@ -25,7 +25,9 @@ export const ESCOPOS = [
   "pessoas:excluir",
   // API 1.15.0 (só chave de integração: veja ESCOPOS_SO_CHAVE)
   "webhooks:ler",
-  "webhooks:escrever"
+  "webhooks:escrever",
+  // API 1.25.0 (só app interno: veja ESCOPOS_SO_INTERNO)
+  "integracoes:copiar"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -59,6 +61,10 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "webhooks:escrever": {
     rotulo: "Criar e gerenciar webhooks que recebem eventos dos recursos que a chave lê",
     risco: "alto"
+  },
+  "integracoes:copiar": {
+    rotulo: "Copiar as chaves das integrações de IA da empresa (OpenAI, ElevenLabs)",
+    risco: "alto"
   }
 };
 
@@ -67,3 +73,9 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
  * pedi-los: o app de parceiro tem o próprio webhook (`/webhook`).
  */
 export const ESCOPOS_SO_CHAVE: readonly Escopo[] = ["webhooks:ler", "webhooks:escrever"];
+
+/**
+ * 1.25: escopos que só um app interno (da Botzetta) pode pedir no manifesto. O núcleo também recusa em
+ * runtime qualquer token que não seja `servico` nas rotas desses escopos.
+ */
+export const ESCOPOS_SO_INTERNO: readonly Escopo[] = ["integracoes:copiar"];

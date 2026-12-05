@@ -438,6 +438,40 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().metodo).toBe("DELETE");
   });
 
+  it("1.25: digitando, tags do ticket, follow-up, empresa e integrações", async () => {
+    nucleo.quando("POST", "/tickets/:id/digitando", () => ({ status: 204 }));
+    nucleo.quando("POST", "/tickets/:id/tags", () => ({ tags: [{ id: 4, nome: "VIP", cor: null }] }));
+    nucleo.quando("DELETE", "/tickets/:id/tags/:tagId", () => ({ tags: [] }));
+    nucleo.quando("GET", "/oportunidades/:id/followups", () => ({ dados: [] }));
+    nucleo.quando("POST", "/oportunidades/:id/followups", req => ({ id: 1, oportunidadeId: Number(req.params.id) }));
+    nucleo.quando("GET", "/empresa", () => ({ id: 3, nome: "Loja" }));
+    nucleo.quando("GET", "/integracoes", () => ({ dados: [{ id: 2, nome: "OpenAI", tipo: "openai", ativo: true }] }));
+    nucleo.quando("POST", "/integracoes/:id/copiar", req => ({ id: Number(req.params.id), apiKey: "sk-x" }));
+    const e = cliente().empresa(3);
+    await e.tickets.digitando(8);
+    expect(ultima().corpo).toEqual({ estado: "digitando" });
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+    await e.tickets.digitando(8, "parado");
+    expect(ultima().corpo).toEqual({ estado: "parado" });
+    expect((await e.tickets.adicionarTag(8, 4)).tags).toHaveLength(1);
+    expect(ultima().corpo).toEqual({ tagId: 4 });
+    expect((await e.tickets.removerTag(8, 4)).tags).toEqual([]);
+    expect(ultima().caminho).toBe("/tickets/8/tags/4");
+    expect((await e.crm.oportunidades.followups(7)).dados).toEqual([]);
+    const f = await e.crm.oportunidades.criarFollowup(
+      7,
+      { tipo: "tarefa", titulo: "Ligar", dataAgendada: "2026-12-10T14:00:00-03:00", origem: "ia" },
+      { idempotencyKey: "fu1" }
+    );
+    expect(f.oportunidadeId).toBe(7);
+    expect(ultima().headers["idempotency-key"]).toBe("fu1");
+    expect((await e.empresa.obter()).nome).toBe("Loja");
+    expect((await e.integracoes.listar({ tipo: "openai" })).dados[0]?.tipo).toBe("openai");
+    expect(ultima().consulta.tipo).toBe("openai");
+    expect((await e.integracoes.copiar(2)).apiKey).toBe("sk-x");
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+  });
+
   it("histórico: repassa o cursor e o iterador segue até proximoCursor = null", async () => {
     nucleo.quando("GET", "/tickets/:id/mensagens", req => {
       const cursor = req.consulta.cursor;

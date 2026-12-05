@@ -198,7 +198,7 @@ await e.camposPersonalizados.excluir(campo.id);        // apaga os valores e ger
 
 ### App responsável pela conversa e IA do contato (API 1.24)
 
-O ticket tem no máximo um app responsável (`appResponsavel`, o slug do app). O app assume para atender e libera para devolver a conversa; um atendente assumindo o ticket (tela ou API) ou o ticket fechando libera o app na hora. Cada mudança gera `ticket.app-responsavel-alterado` (`tickets:ler`).
+O ticket tem no máximo um app responsável (`appResponsavel`, o slug do app). Assumir e liberar são só para app interno da Botzetta (API 1.25: parceiro e chave → 403 `ERR_ATOR_NAO_PERMITIDO`); o parceiro pode ler o campo e o evento. O app assume para atender e libera para devolver a conversa; um atendente assumindo o ticket (tela ou API) ou o ticket fechando libera o app na hora. Cada mudança gera `ticket.app-responsavel-alterado` (`tickets:ler`).
 
 ```ts
 const t = await e.tickets.assumir(ticketId);  // tickets:escrever; já é seu → 200; atendente → 409 ERR_TICKET_COM_HUMANO; outro app → 409 ERR_TICKET_COM_OUTRO_APP
@@ -207,6 +207,18 @@ await e.contatos.desativarIa(contatoId);      // iaDesativada: true (tickets:esc
 ```
 
 `mensagem.recebida` traz no contexto `whatsappId`, `ticketStatus`, `appResponsavel`, `primeiraMensagem` e `iaDesativada` (use `contextoMensagem(evento)`); o evento de dono, `contextoAppResponsavel(evento)`.
+
+### Atendimento: digitando, tags do ticket e follow-up (API 1.25)
+
+```ts
+await e.tickets.digitando(ticketId);                    // mensagens:enviar; "gravando" ou "parado" no 2º argumento
+await e.tickets.adicionarTag(ticketId, tagId);          // tickets:escrever; idempotente, não mexe nas raias do kanban
+await e.crm.oportunidades.criarFollowup(opId, { tipo: "whatsapp", titulo: "Retomar", dataAgendada, mensagem, envioAutomatico: true }, { idempotencyKey }); // crm:escrever + mensagens:enviar (envio automático)
+await e.mensagens.enviar({ whatsappId, destino: { contatoId }, conteudo: { midiaIds: [audioId], voz: true, transcricao: "Olá!" }, ticket: { abrir: true } }, { idempotencyKey });
+const { nome } = await e.empresa.obter();               // sem escopo
+```
+
+Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno.
 
 ## 4. Webhook
 

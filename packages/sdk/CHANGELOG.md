@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.12.0
+
+### Minor Changes
+
+- API 1.25 (agente de IA como app): `tickets.digitando(id, estado)` (mensagens:enviar), `tickets.adicionarTag`/`removerTag` (tickets:escrever, tags de pessoa; não mexe nas raias do kanban), `crm.oportunidades.followups(id)`/`criarFollowup(id, dados, { idempotencyKey })` (com `envioAutomatico`, exige também `mensagens:enviar`), `empresa.obter()` (sem escopo) e, só para app interno, `integracoes.listar()`/`integracoes.copiar(id)` com o escopo novo `integracoes:copiar` (`ESCOPOS_SO_INTERNO`). `EnviarMensagem.conteudo` aceita `voz` (áudio como PTT) e `transcricao`. `EstagioPipeline` ganha `referencia` e o tipo `"entrada"`. `tickets.assumir`/`liberar` passam a ser só de app interno (403 `ERR_ATOR_NAO_PERMITIDO`).
+
 ## 1.11.0
 
 ### Minor Changes

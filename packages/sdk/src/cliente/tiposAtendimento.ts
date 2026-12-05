@@ -1,0 +1,66 @@
+// API 1.25 (agente-ia-app F2): follow-up da oportunidade, empresa, presença no ticket e cópia das integrações.
+
+export type TipoFollowup = "ligacao" | "whatsapp" | "email" | "reuniao" | "visita" | "tarefa";
+export type StatusFollowup = "pendente" | "concluido" | "cancelado" | "falhou";
+export type OrigemFollowup = "manual" | "automatico" | "ia";
+
+/** Follow-up (próxima ação) de uma oportunidade. */
+export interface FollowupOportunidade {
+  id: number;
+  oportunidadeId: number;
+  tipo: TipoFollowup;
+  titulo: string;
+  descricao: string | null;
+  status: StatusFollowup;
+  /** ISO 8601. */
+  dataAgendada: string;
+  mensagem: string | null;
+  envioAutomatico: boolean;
+  whatsappId: number | null;
+  ticketId: number | null;
+  origem: OrigemFollowup;
+  criadoEm: string;
+}
+
+export interface CriarFollowup {
+  tipo: TipoFollowup;
+  titulo: string;
+  descricao?: string | null;
+  /** ISO 8601 com fuso (ex.: 2026-12-10T14:00:00-03:00). */
+  dataAgendada: string;
+  /** Texto do WhatsApp; obrigatório com `envioAutomatico`. */
+  mensagem?: string | null;
+  /** Só com `tipo: "whatsapp"` e `mensagem`: o núcleo envia sozinho na data. */
+  envioAutomatico?: boolean;
+  whatsappId?: number | null;
+  ticketId?: number | null;
+  /** Padrão "automatico". "ia" = criado por um agente de IA (conta no funil de IA). */
+  origem?: "automatico" | "ia";
+}
+
+/** 1.25: empresa do token. */
+export interface Empresa {
+  id: number;
+  nome: string;
+}
+
+/** 1.25: presença mostrada ao cliente no WhatsApp. */
+export type EstadoDigitando = "digitando" | "gravando" | "parado";
+
+/** 1.25, integracoes:copiar (só app interno): integração da empresa, sem segredo. */
+export interface IntegracaoResumo {
+  id: number;
+  nome: string;
+  tipo: string | null;
+  ativo: boolean;
+}
+
+/** 1.25, integracoes:copiar: a cópia, com o segredo em claro. Não guarde em log nem em cache. */
+export interface IntegracaoCopiada {
+  id: number;
+  nome: string;
+  tipo: "openai" | "elevenlabs";
+  apiKey: string;
+  /** Demais parâmetros da integração, sem campos sensíveis. */
+  parametros: Record<string, unknown>;
+}
