@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.14.0
+
+### Minor Changes
+
+- API 1.27 (agente de IA como app, F5): `plano.recurso()` (sem escopo) devolve o recurso do plano que libera o próprio app (`{ slug, tipo, habilitado, limite }`, com add-ons; `limite: null` = ilimitado), para o app aplicar o próprio limite. `crm.oportunidades.definirResumoCaso(id, { resumo, ticketId? })` (crm:escrever) semeia o resumo do caso com `origem: "agente"` sem nunca sobrescrever o do vendedor. Tipos novos `RecursoPlano` e `ResumoCasoGravado`.
+
 ## 1.13.0
 
 ### Minor Changes

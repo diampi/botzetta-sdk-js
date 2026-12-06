@@ -227,6 +227,13 @@ await e.mensagens.transcrever(mensagemId, "texto do áudio"); // tickets:escreve
 const ag = await e.apps.chamar("agendamentos", 1, "POST", "agendamentos", { corpo, idempotencyKey }); // gateway /plataforma/apps, escopo do app
 ```
 
+### Plano e resumo do caso (API 1.27)
+
+```ts
+const { limite } = await e.plano.recurso(); // sem escopo: só o recurso do próprio app; null = ilimitado
+await e.crm.oportunidades.definirResumoCaso(opId, { resumo, ticketId }); // crm:escrever; nunca sobrescreve o do vendedor
+```
+
 ## 4. Webhook
 
 ```ts

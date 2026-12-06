@@ -70,3 +70,21 @@ export interface MensagemTranscrita {
   id: number;
   transcricao: string;
 }
+
+/** 1.27: recurso do plano que libera o app chamador (`GET /plano/recurso`, sem escopo). */
+export interface RecursoPlano {
+  slug: string;
+  /** "limite" | "booleano" | "cota"; null se o recurso não está no plano. */
+  tipo: string | null;
+  habilitado: boolean;
+  /** null = ilimitado; 0 = não concedido (ou sem assinatura vigente). */
+  limite: number | null;
+}
+
+/** 1.27, crm:escrever: resultado de `crm.oportunidades.definirResumoCaso`. */
+export interface ResumoCasoGravado {
+  id: number;
+  /** false: a oportunidade já tem um resumo gerado pelo vendedor (nunca sobrescrito). */
+  gravado: boolean;
+  origem: "agente" | "oportunidade";
+}

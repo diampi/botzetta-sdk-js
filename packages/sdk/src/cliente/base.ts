@@ -14,7 +14,7 @@ import type {
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
-  IntegracaoCopiada, MensagemTranscrita
+  IntegracaoCopiada, MensagemTranscrita, RecursoPlano, ResumoCasoGravado
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -442,7 +442,13 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             followups: (id: number) => get<{ dados: FollowupOportunidade[] }>(`/oportunidades/${id}/followups`),
             /** 1.25, crm:escrever: agenda um follow-up. `envioAutomatico` só com `tipo: "whatsapp"` e `mensagem`, e exige também `mensagens:enviar`. */
             criarFollowup: (id: number, dados: CriarFollowup, o: { idempotencyKey: string }) =>
-              criar<FollowupOportunidade>(`/oportunidades/${id}/followups`, dados, o)
+              criar<FollowupOportunidade>(`/oportunidades/${id}/followups`, dados, o),
+            /**
+             * 1.27, crm:escrever: semeia o resumo do caso (o da ficha da oportunidade), com `origem: "agente"`. Nunca
+             * sobrescreve o resumo gerado pelo vendedor (→ `gravado: false`). Idempotente (sem Idempotency-Key).
+             */
+            definirResumoCaso: (id: number, p: { resumo: string; ticketId?: number }) =>
+              escrever<ResumoCasoGravado>("PUT", `/oportunidades/${id}/resumo-caso`, p)
           }
         },
         /** tickets:ler / tickets:escrever. */
@@ -483,6 +489,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         },
         /** 1.25: dados da empresa do token (sem escopo). */
         empresa: { obter: () => get<Empresa>("/empresa") },
+        /** 1.27: recurso do plano que libera o próprio app (limite com add-ons), sem escopo. Chave de integração → 403. */
+        plano: { recurso: () => get<RecursoPlano>("/plano/recurso") },
         /**
          * 1.25, integracoes:copiar — só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO).
          */

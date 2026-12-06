@@ -492,6 +492,18 @@ describe("criarCliente: API 1.6", () => {
     expect(() => e.apps.chamar("agendamentos", 1, "GET", "a?b=1")).toThrow(/Caminho/);
   });
 
+  it("1.27: recurso do plano e resumo do caso", async () => {
+    nucleo.quando("GET", "/plano/recurso", () => ({ slug: "agentes_ia", tipo: "limite", habilitado: true, limite: 3 }));
+    nucleo.quando("PUT", "/oportunidades/:id/resumo-caso", req => ({ id: Number(req.params.id), gravado: true, origem: "agente" }));
+    const e = cliente().empresa(3);
+    expect((await e.plano.recurso()).limite).toBe(3);
+    expect(ultima().metodo).toBe("GET");
+    expect(await e.crm.oportunidades.definirResumoCaso(8, { resumo: "cliente quer plano anual", ticketId: 4 })).toEqual({ id: 8, gravado: true, origem: "agente" });
+    expect(ultima().metodo).toBe("PUT");
+    expect(ultima().corpo).toEqual({ resumo: "cliente quer plano anual", ticketId: 4 });
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+  });
+
   it("histórico: repassa o cursor e o iterador segue até proximoCursor = null", async () => {
     nucleo.quando("GET", "/tickets/:id/mensagens", req => {
       const cursor = req.consulta.cursor;
