@@ -220,6 +220,13 @@ const { nome } = await e.empresa.obter();               // sem escopo
 
 Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno.
 
+### Transcrição e API pública dos apps (API 1.26)
+
+```ts
+await e.mensagens.transcrever(mensagemId, "texto do áudio"); // tickets:escrever; só recebida de áudio/imagem/documento; nunca sobrescreve
+const ag = await e.apps.chamar("agendamentos", 1, "POST", "agendamentos", { corpo, idempotencyKey }); // gateway /plataforma/apps, escopo do app
+```
+
 ## 4. Webhook
 
 ```ts

@@ -472,6 +472,26 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().headers["idempotency-key"]).toBeUndefined();
   });
 
+  it("1.26: transcrição da mensagem e gateway da API pública dos apps", async () => {
+    nucleo.quando("PUT", "/mensagens/:id/transcricao", req => ({ id: Number(req.params.id), transcricao: (req.corpo as { transcricao: string }).transcricao }));
+    nucleo.quando("POST", "/plataforma/apps/agendamentos/v1/agendamentos", () => ({ id: 9 }));
+    nucleo.quando("GET", "/plataforma/apps/agendamentos/v1/agendamentos/:id", req => ({ id: Number(req.params.id) }));
+    const e = cliente().empresa(3);
+    expect(await e.mensagens.transcrever(12, "olá")).toEqual({ id: 12, transcricao: "olá" });
+    expect(ultima().metodo).toBe("PUT");
+    const ag = await e.apps.chamar<{ id: number }>("agendamentos", 1, "POST", "agendamentos", { corpo: { nome: "x" }, idempotencyKey: "ag1" });
+    expect(ag.id).toBe(9);
+    expect(ultima().caminho).toBe("/plataforma/apps/agendamentos/v1/agendamentos");
+    expect(ultima().headers["idempotency-key"]).toBe("ag1");
+    expect(ultima().corpo).toEqual({ nome: "x" });
+    expect((await e.apps.chamar<{ id: number }>("agendamentos", 1, "GET", "/agendamentos/5", { consulta: { a: 1 } })).id).toBe(5);
+    expect(ultima().consulta).toEqual({ a: "1" });
+    expect(() => e.apps.chamar("Agenda!", 1, "GET", "x")).toThrow(/Slug/);
+    expect(() => e.apps.chamar("agendamentos", 0, "GET", "x")).toThrow(/Versão/);
+    expect(() => e.apps.chamar("agendamentos", 1, "GET", "../v1/segredo")).toThrow(/Caminho/);
+    expect(() => e.apps.chamar("agendamentos", 1, "GET", "a?b=1")).toThrow(/Caminho/);
+  });
+
   it("histórico: repassa o cursor e o iterador segue até proximoCursor = null", async () => {
     nucleo.quando("GET", "/tickets/:id/mensagens", req => {
       const cursor = req.consulta.cursor;

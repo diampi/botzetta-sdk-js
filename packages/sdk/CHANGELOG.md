@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.13.0
+
+### Minor Changes
+
+- API 1.26 (motor do agente de IA no app): `mensagens.transcrever(id, transcricao)` (tickets:escrever) grava a transcrição ou o texto extraído de uma mensagem recebida de áudio, imagem ou documento, sem nunca sobrescrever uma existente. `apps.chamar(slug, versao, metodo, caminho, { corpo, consulta, idempotencyKey })` chama a API pública de um app interno pelo gateway `/plataforma/apps/<slug>/v<versao>/…` com o mesmo token e as mesmas novas tentativas (POST só repete com Idempotency-Key). Tipo novo `MensagemTranscrita`.
+
 ## 1.12.0
 
 ### Minor Changes

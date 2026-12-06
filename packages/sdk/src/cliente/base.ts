@@ -14,7 +14,7 @@ import type {
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
-  IntegracaoCopiada
+  IntegracaoCopiada, MensagemTranscrita
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -59,7 +59,19 @@ interface OpcoesChamada {
   idempotencyKey?: string;
   /** Pode repetir em 5xx/timeout sem efeito duplicado? (GET e POST de leitura/idempotentes) */
   repetivel: boolean;
+  /** sdk 1.13: prefixo da rota (padrão /plataforma/v1); o gateway dos apps usa /plataforma/apps. */
+  prefixo?: string;
 }
+
+/** sdk 1.13 (API 1.26): slug de app (mesma regra do manifesto) e caminho relativo seguro para o gateway /plataforma/apps. */
+const REGEX_SLUG_APP = /^[a-z][a-z0-9]{2,30}$/;
+const caminhoAppSeguro = (caminho: string): string => {
+  const limpo = caminho.replace(/^\/+/, "");
+  if (!limpo || limpo.split("/").some(p => p === "" || p === "." || p === "..") || /[?#\\%]/.test(limpo)) {
+    throw new NucleoErro("ERR_VALIDACAO", `Caminho inválido para a API do app: ${caminho}`, 400);
+  }
+  return limpo;
+};
 
 const ESPERAS_MS = [500, 1500];
 const dormir = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -86,7 +98,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
     const consulta = op.consulta
       ? "?" + new URLSearchParams(Object.entries(op.consulta).filter(([, v]) => v !== undefined).map(([k, v]): [string, string] => [k, String(v)])).toString()
       : "";
-    const destino = `${url}${PREFIXO_API}${caminho}${consulta === "?" ? "" : consulta}`;
+    const destino = `${url}${op.prefixo ?? PREFIXO_API}${caminho}${consulta === "?" ? "" : consulta}`;
     let tokenRenovado = false;
     // Força a renovação só na tentativa logo depois do 401 (não a cada nova tentativa por 5xx).
     let forcarRenovacao = false;
@@ -319,7 +331,37 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         mensagens: {
           /** idempotencyKey é obrigatório: repetir a chave nunca reenvia. */
           enviar: (p: EnviarMensagem, o: { idempotencyKey: string }) =>
-            chamar<MensagemEnviada>("POST", "/mensagens", c, { corpo: p, idempotencyKey: o.idempotencyKey, repetivel: true })
+            chamar<MensagemEnviada>("POST", "/mensagens", c, { corpo: p, idempotencyKey: o.idempotencyKey, repetivel: true }),
+          /**
+           * 1.26, tickets:escrever: grava a transcrição (ou o texto extraído) de uma mensagem RECEBIDA de áudio, imagem ou
+           * documento. Nunca sobrescreve: já transcrita → devolve a atual sem mudar. Enviada ou outro tipo → 400.
+           */
+          transcrever: (id: number, transcricao: string) =>
+            escrever<MensagemTranscrita>("PUT", `/mensagens/${id}/transcricao`, { transcricao })
+        },
+        /**
+         * 1.26: API pública de um app interno pelo gateway /plataforma/apps/<slug>/v<versao>/<caminho>, com o mesmo
+         * token (escopo do app, ex.: `agendamentos:escrever`). Um app nunca chama a própria API por aqui.
+         */
+        apps: {
+          chamar: <T>(
+            slug: string,
+            versao: number,
+            metodo: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+            caminho: string,
+            o: { corpo?: unknown; consulta?: OpcoesChamada["consulta"]; idempotencyKey?: string } = {}
+          ) => {
+            if (!REGEX_SLUG_APP.test(slug)) throw new NucleoErro("ERR_VALIDACAO", `Slug de app inválido: ${slug}`, 400);
+            if (!Number.isInteger(versao) || versao < 1) throw new NucleoErro("ERR_VALIDACAO", `Versão inválida: ${versao}`, 400);
+            return chamar<T>(metodo, `/${slug}/v${versao}/${caminhoAppSeguro(caminho)}`, c, {
+              prefixo: "/plataforma/apps",
+              corpo: o.corpo ?? (metodo === "GET" || metodo === "DELETE" ? undefined : {}),
+              consulta: o.consulta,
+              idempotencyKey: o.idempotencyKey,
+              // POST só repete com Idempotency-Key (senão poderia criar duas vezes).
+              repetivel: metodo !== "POST" || !!o.idempotencyKey
+            });
+          }
         },
         midias: {
           obter: (id: number) => get<Midia>(`/midias/${id}`),

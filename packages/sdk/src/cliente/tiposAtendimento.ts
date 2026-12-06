@@ -64,3 +64,9 @@ export interface IntegracaoCopiada {
   /** Demais parâmetros da integração, sem campos sensíveis. */
   parametros: Record<string, unknown>;
 }
+
+/** 1.26, tickets:escrever: resultado de `mensagens.transcrever` (a transcrição gravada, ou a que já existia). */
+export interface MensagemTranscrita {
+  id: number;
+  transcricao: string;
+}
