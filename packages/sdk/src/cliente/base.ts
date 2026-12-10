@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NucleoErro } from "../erros/NucleoErro";
 import { PREFIXO_API } from "../constantes";
 import { baseSegura } from "../url";
+import type { EventoApp } from "../eventos";
 import type {
   Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
   CriarDocumentoPessoa, CriarEnderecoPessoa, CriarOportunidade, CriarPessoa, DadosContatoPessoa, DadosDocumentoPessoa,
@@ -14,7 +15,8 @@ import type {
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
-  IntegracaoCopiada, MensagemTranscrita, RecursoPlano, ResumoCasoGravado, CatalogoAgente
+  IntegracaoCopiada, MensagemTranscrita, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
+  PublicarEventoApp, EventoAppPublicado, ContribuicoesApps
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -365,7 +367,21 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
               // POST só repete com Idempotency-Key (senão poderia criar duas vezes).
               repetivel: metodo !== "POST" || !!o.idempotencyKey
             });
-          }
+          },
+          /**
+           * 1.30, só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO), sem escopo: eventos,
+           * automação, variáveis e dependências declarados pelos apps internos habilitados na empresa.
+           */
+          contribuicoes: () => get<ContribuicoesApps>("/apps/contribuicoes")
+        },
+        /**
+         * 1.30, só app interno: publica um evento do `eventos[]` do próprio manifesto no barramento de webhooks.
+         * Sinal só com ids (`contexto` sem texto livre). `eventoId` null = ninguém assina na empresa.
+         * Fora do manifesto → 403 ERR_EVENTO_NAO_DECLARADO. Repetir a `idempotencyKey` nunca publica de novo.
+         */
+        eventos: {
+          publicar: (evento: EventoApp, dados: Omit<PublicarEventoApp, "evento">, o: { idempotencyKey: string }) =>
+            criar<EventoAppPublicado>("/eventos", { ...dados, evento }, o)
         },
         midias: {
           obter: (id: number) => get<Midia>(`/midias/${id}`),

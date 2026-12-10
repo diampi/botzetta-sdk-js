@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { CATALOGO_ESCOPOS, CATALOGO_EVENTOS, ESCOPOS, criarCliente, criarClienteBase, contextoComplementoPessoa, NucleoErro, type ArmazenamentoTokens, type ContextoChamada } from "../src";
+import { CATALOGO_ESCOPOS, CATALOGO_EVENTOS, ESCOPOS, criarCliente, criarClienteBase, contextoComplementoPessoa, ehEventoApp, NucleoErro, type ArmazenamentoTokens, type ContextoChamada } from "../src";
 import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
 import { chaveTeste } from "./chaveTeste";
 
@@ -532,6 +532,21 @@ describe("criarCliente: API 1.6", () => {
     expect(() => e.chamar("HEAD" as "GET", "pessoas")).toThrow(/Método/);
     expect((await e.agente.catalogo()).indisponiveis).toEqual(["agendamentos"]);
     expect(ultima().caminho).toBe("/catalogo-agente");
+  });
+
+  it("1.30: publica evento de app com Idempotency-Key e lê as contribuições", async () => {
+    nucleo.quando("POST", "/eventos", () => ({ status: 202, corpo: { eventoId: "evt_1" } }));
+    nucleo.quando("GET", "/apps/contribuicoes", () => ({ apps: [{ slug: "agendamentos", nome: "Agendamentos", versao: "1.0.0", eventos: [], automacao: { acoes: [], gatilhos: [] }, variaveis: [], dependencias: [] }] }));
+    const e = cliente().empresa(3);
+    const r = await e.eventos.publicar("agendamentos.agendamento.criado", { recursoId: 9, contexto: { pessoaId: 4 } }, { idempotencyKey: "ev1" });
+    expect(r).toEqual({ eventoId: "evt_1" });
+    expect(ultima().caminho).toBe("/eventos");
+    expect(ultima().corpo).toEqual({ recursoId: 9, contexto: { pessoaId: 4 }, evento: "agendamentos.agendamento.criado" });
+    expect(ultima().headers["idempotency-key"]).toBe("ev1");
+    expect((await e.apps.contribuicoes()).apps[0]?.slug).toBe("agendamentos");
+    expect(ultima().caminho).toBe("/apps/contribuicoes");
+    expect(ehEventoApp("agendamentos.agendamento.criado")).toBe(true);
+    expect(ehEventoApp("pessoa.criada")).toBe(false);
   });
 
   it("histórico: repassa o cursor e o iterador segue até proximoCursor = null", async () => {

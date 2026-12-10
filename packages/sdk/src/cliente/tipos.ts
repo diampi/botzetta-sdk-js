@@ -2,7 +2,7 @@
  * DTOs da API de Plataforma 1.x.
  * Mudança incompatível aqui só em versão major do pacote.
  */
-import type { Evento } from "../eventos";
+import type { Evento, EventoApp } from "../eventos";
 
 export interface Paginado<T> {
   dados: T[];
@@ -369,6 +369,7 @@ export interface CriarPessoa extends DadosPessoa {
 export type * from "./tiposCamposPersonalizados";
 export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença e integrações
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
+export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 
 export interface EstagioPipeline {
   id: number;
@@ -718,7 +719,7 @@ export interface WebhookEmpresa {
   url: string;
   /** Pela chave, sempre `false` (a URL vem completa). */
   urlMascarada: boolean;
-  eventos: Evento[];
+  eventos: (Evento | EventoApp)[];
   ativo: boolean;
   /** pausado = `ativo: false`; desativado = muitas falhas seguidas (reative com `reativar`). */
   status: StatusWebhookEmpresa;
@@ -746,21 +747,13 @@ export interface ListaWebhooksEmpresa {
   limite: number;
 }
 
-export interface EventoDisponivelWebhook {
-  evento: Evento;
-  rotulo: string;
-  recursoTipo: string;
-  /** Pela chave: a chave tem o escopo de leitura do recurso e pode assinar o evento. */
-  permitido?: boolean;
-}
-
 export interface CriarWebhookEmpresa {
   /** 2 a 80 caracteres, único na empresa. Use um nome estável: repetir dá 409 (sem Idempotency-Key). */
   nome: string;
   /** https, até 500 caracteres; destinos internos são recusados. */
   url: string;
-  /** Pela chave, só eventos de recursos que ela pode ler (senão 422 ERR_EVENTO_SEM_ESCOPO). */
-  eventos: Evento[];
+  /** Pela chave, só eventos que ela pode ler (senão 422 ERR_EVENTO_SEM_ESCOPO); 1.30: também eventos de app. */
+  eventos: (Evento | EventoApp)[];
   ativo?: boolean;
 }
 

@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.16.0
+
+### Minor Changes
+
+- API 1.30 (agente sobre a API pública, F5 — contrato entre apps): `eventos.publicar(evento, { recursoId, contexto?, ocorridoEm? }, { idempotencyKey })` publica um evento de app (só app interno; `eventoId` null quando ninguém assina) e `apps.contribuicoes()` lê os blocos `eventos`, `automacao`, `variaveis` e `dependencias` dos apps internos habilitados na empresa. Tipo `EventoApp` (`<slug>.<entidade>.<acao>`) em `EventoWebhook.evento` e nos eventos dos webhooks da empresa, com `ehEventoApp`. O item de `webhooksEmpresa.eventos()` ganha `origem`, `app`, `escopo` e `descricao`.
+
 ## 1.15.0
 
 ### Minor Changes

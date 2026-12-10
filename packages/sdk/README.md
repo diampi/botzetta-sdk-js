@@ -243,6 +243,17 @@ const nota = await e.chamar("POST", `/tickets/${ticketId}/notas`, { corpo: { tex
 const { operacoes, indisponiveis } = await e.agente.catalogo();
 ```
 
+### Eventos de apps e contribuições (API 1.30)
+
+```ts
+// Só app interno: publica um evento do eventos[] do próprio manifesto (sinal só com ids; eventoId null = ninguém assina)
+const { eventoId } = await e.eventos.publicar("agendamentos.agendamento.criado", { recursoId: 42, contexto: { pessoaId: 7 } }, { idempotencyKey });
+// Só app interno: eventos, automação, variáveis e dependências dos apps internos habilitados na empresa
+const { apps } = await e.apps.contribuicoes();
+```
+
+Na entrega, `evento.evento` pode ser um `EventoApp` (`<slug>.<entidade>.<acao>`, veja `ehEventoApp`). O catálogo da empresa (`webhooksEmpresa.eventos()`) traz `origem`, `app` e `escopo` de cada evento.
+
 ## 4. Webhook
 
 ```ts

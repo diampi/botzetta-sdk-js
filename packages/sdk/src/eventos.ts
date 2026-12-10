@@ -41,12 +41,24 @@ export const EVENTOS_APP = EVENTOS.filter(e => e.startsWith("app.")) as Evento[]
  */
 export const EVENTO_TESTE_WEBHOOK = "webhook.teste";
 
+/**
+ * 1.30: evento publicado por um app interno da Botzetta, `<slug>.<entidade>.<acao>` (ex.:
+ * `agendamentos.agendamento.criado`). O catálogo é dinâmico: veja `webhooksEmpresa.eventos()`.
+ * `recurso.tipo` = `<slug>.<entidade>`; para receber, é preciso o `escopo` declarado no evento.
+ */
+export type EventoApp = `${string}.${string}.${string}`;
+
+/** 1.30: o nome tem a forma de evento de app (três partes). Não confere se o evento existe. */
+export function ehEventoApp(evento: string): evento is EventoApp {
+  return /^[a-z][a-z0-9]{2,30}\.[a-z][a-z0-9]*(-[a-z0-9]+)*\.[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(evento);
+}
+
 /** Corpo do POST (versão 1). Deduplique pelo `id`: a entrega é "pelo menos uma vez" e sem ordem garantida. */
 export interface EventoWebhook {
   /** evt_<uuid>: igual em todas as tentativas e no reenvio. */
   id: string;
-  /** Evento do catálogo ou, só no teste do portal, `webhook.teste`. */
-  evento: Evento | typeof EVENTO_TESTE_WEBHOOK;
+  /** Evento do catálogo, (1.30) evento de app (`EventoApp`) ou, só no teste do portal, `webhook.teste`. */
+  evento: Evento | EventoApp | typeof EVENTO_TESTE_WEBHOOK;
   versao: "1";
   companyId: number;
   recurso: { tipo: string; id: number };

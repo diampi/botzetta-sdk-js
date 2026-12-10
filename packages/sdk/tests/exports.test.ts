@@ -39,6 +39,7 @@ const RAIZ_EXPORTS = [
   "criarCliente",
   "criarClienteBase",
   "criarVerificadorUsuario",
+  "ehEventoApp",
   "escritaBloqueada",
   "gerarChaveApp",
   "gerarPkce",
