@@ -234,6 +234,15 @@ const { limite } = await e.plano.recurso(); // sem escopo: só o recurso do pró
 await e.crm.oportunidades.definirResumoCaso(opId, { resumo, ticketId }); // crm:escrever; nunca sobrescreve o do vendedor
 ```
 
+### Chamada genérica e catálogo do agente (API 1.28)
+
+```ts
+// Qualquer rota da /plataforma/v1 pelo método e caminho (mesmo token e novas tentativas; POST só repete com idempotencyKey)
+const nota = await e.chamar("POST", `/tickets/${ticketId}/notas`, { corpo: { texto }, idempotencyKey });
+// Só app interno (token servico): operações x-agente do núcleo e dos apps internos habilitados na empresa
+const { operacoes, indisponiveis } = await e.agente.catalogo();
+```
+
 ## 4. Webhook
 
 ```ts

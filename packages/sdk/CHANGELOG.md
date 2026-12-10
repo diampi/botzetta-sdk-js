@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.15.0
+
+### Minor Changes
+
+- API 1.28 (agente sobre a API pública, F1): `chamar(metodo, caminho, { corpo, consulta, idempotencyKey })` chama qualquer rota da `/plataforma/v1` com o mesmo token, a mesma renovação e as mesmas novas tentativas dos métodos tipados (POST só repete com `idempotencyKey`); caminho com `..`, `?`, `#`, `\` ou `%` é recusado antes da chamada. `agente.catalogo()` (só app interno, sem escopo) devolve as operações marcadas com `x-agente` do núcleo e dos apps internos habilitados na empresa. Tipos novos `CatalogoAgente`, `OperacaoAgente` e `XAgente`.
+
 ## 1.14.0
 
 ### Minor Changes

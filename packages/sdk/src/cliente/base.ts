@@ -14,7 +14,7 @@ import type {
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
-  IntegracaoCopiada, MensagemTranscrita, RecursoPlano, ResumoCasoGravado
+  IntegracaoCopiada, MensagemTranscrita, RecursoPlano, ResumoCasoGravado, CatalogoAgente
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -65,13 +65,17 @@ interface OpcoesChamada {
 
 /** sdk 1.13 (API 1.26): slug de app (mesma regra do manifesto) e caminho relativo seguro para o gateway /plataforma/apps. */
 const REGEX_SLUG_APP = /^[a-z][a-z0-9]{2,30}$/;
-const caminhoAppSeguro = (caminho: string): string => {
+const caminhoAppSeguro = (caminho: string, alvo = "a API do app"): string => {
   const limpo = caminho.replace(/^\/+/, "");
   if (!limpo || limpo.split("/").some(p => p === "" || p === "." || p === "..") || /[?#\\%]/.test(limpo)) {
-    throw new NucleoErro("ERR_VALIDACAO", `Caminho inválido para a API do app: ${caminho}`, 400);
+    throw new NucleoErro("ERR_VALIDACAO", `Caminho inválido para ${alvo}: ${caminho}`, 400);
   }
   return limpo;
 };
+
+/** sdk 1.15 (API 1.28): métodos aceitos pelo `chamar` genérico. */
+type MetodoHttp = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+const METODOS_HTTP = new Set<string>(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
 const ESPERAS_MS = [500, 1500];
 const dormir = (ms: number) => new Promise(r => setTimeout(r, ms));
@@ -487,6 +491,32 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           removerTag: (id: number, tagId: number) =>
             chamar<{ tags: Tag[] }>("DELETE", `/tickets/${id}/tags/${tagId}`, c, { repetivel: true })
         },
+        /**
+         * 1.28 (RFC agente-api-publica, D12): qualquer rota da `/plataforma/v1` pelo método e caminho relativo
+         * (ex.: `chamar("POST", "/tickets/8/notas", { corpo, idempotencyKey })`), com o mesmo token, a mesma renovação
+         * e as mesmas novas tentativas dos métodos tipados (POST só repete com `idempotencyKey`). Caminho com `..`,
+         * `?`, `#`, `\` ou `%` é recusado antes da chamada (a consulta vai em `consulta`). Para a API de um app, use
+         * `apps.chamar`.
+         */
+        chamar: <T>(
+          metodo: MetodoHttp,
+          caminho: string,
+          o: { corpo?: unknown; consulta?: OpcoesChamada["consulta"]; idempotencyKey?: string } = {}
+        ) => {
+          if (!METODOS_HTTP.has(metodo)) throw new NucleoErro("ERR_VALIDACAO", `Método inválido: ${String(metodo)}`, 400);
+          return chamar<T>(metodo, `/${caminhoAppSeguro(caminho, "a API de Plataforma")}`, c, {
+            corpo: o.corpo ?? (metodo === "GET" || metodo === "DELETE" ? undefined : {}),
+            consulta: o.consulta,
+            idempotencyKey: o.idempotencyKey,
+            // POST só repete com Idempotency-Key (senão poderia criar duas vezes).
+            repetivel: metodo !== "POST" || !!o.idempotencyKey
+          });
+        },
+        /**
+         * 1.28, só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO), sem escopo: operações
+         * marcadas com `x-agente` do núcleo e dos apps internos habilitados na empresa.
+         */
+        agente: { catalogo: () => get<CatalogoAgente>("/catalogo-agente") },
         /** 1.25: dados da empresa do token (sem escopo). */
         empresa: { obter: () => get<Empresa>("/empresa") },
         /** 1.27: recurso do plano que libera o próprio app (limite com add-ons), sem escopo. Chave de integração → 403. */

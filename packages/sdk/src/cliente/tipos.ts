@@ -368,6 +368,7 @@ export interface CriarPessoa extends DadosPessoa {
 // 1.20: campos personalizados e grupos ficam em arquivo próprio (limite de tamanho do arquivo).
 export type * from "./tiposCamposPersonalizados";
 export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença e integrações
+export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 
 export interface EstagioPipeline {
   id: number;

@@ -504,6 +504,36 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().headers["idempotency-key"]).toBeUndefined();
   });
 
+  it("1.28: chamar genérico na /plataforma/v1 e catálogo do agente", async () => {
+    let falhas = 0;
+    nucleo.quando("POST", "/tickets/:id/notas", req => ({ id: 30, ticketId: Number(req.params.id) }));
+    nucleo.quando("GET", "/pessoas", () => ({ dados: [], total: 0 }));
+    nucleo.quando("PATCH", "/pessoas/:id", req => ({ id: Number(req.params.id) }));
+    nucleo.quando("POST", "/falha", () => {
+      falhas++;
+      return { status: 500, corpo: { error: "ERR_INTERNO", message: "falhou" } };
+    });
+    nucleo.quando("GET", "/catalogo-agente", () => ({ versaoApi: "1.28.0", operacoes: [], indisponiveis: ["agendamentos"] }));
+    const e = cliente().empresa(3);
+    expect(await e.chamar<{ id: number }>("POST", "/tickets/8/notas", { corpo: { texto: "x" }, idempotencyKey: "n1" })).toEqual({ id: 30, ticketId: 8 });
+    expect(ultima().caminho).toBe("/tickets/8/notas");
+    expect(ultima().corpo).toEqual({ texto: "x" });
+    expect(ultima().headers["idempotency-key"]).toBe("n1");
+    await e.chamar("GET", "pessoas", { consulta: { telefone: "5511999990000", vazio: undefined } });
+    expect(ultima().consulta).toEqual({ telefone: "5511999990000" });
+    expect(ultima().headers["content-type"]).toBeUndefined();
+    await e.chamar("PATCH", "/pessoas/4");
+    expect(ultima().corpo).toEqual({});
+    await expect(e.chamar("POST", "/falha", { corpo: {} })).rejects.toMatchObject({ codigo: "ERR_INTERNO", status: 500 });
+    expect(falhas).toBe(1);
+    for (const caminho of ["../v2/pessoas", "pessoas?id=1", "a/%2e%2e/b", "a\\b", "a//b", ""]) {
+      expect(() => e.chamar("GET", caminho), caminho).toThrow(/Caminho inválido para a API de Plataforma/);
+    }
+    expect(() => e.chamar("HEAD" as "GET", "pessoas")).toThrow(/Método/);
+    expect((await e.agente.catalogo()).indisponiveis).toEqual(["agendamentos"]);
+    expect(ultima().caminho).toBe("/catalogo-agente");
+  });
+
   it("histórico: repassa o cursor e o iterador segue até proximoCursor = null", async () => {
     nucleo.quando("GET", "/tickets/:id/mensagens", req => {
       const cursor = req.consulta.cursor;
