@@ -481,6 +481,13 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().caminho).toBe("/whatsapps/5/credenciais-meta");
   });
 
+  it("2.0 (API 1.32): sem templates no núcleo — nem recurso, nem escopo", () => {
+    const e = cliente().empresa(3) as unknown as Record<string, unknown>;
+    expect(e.templates).toBeUndefined();
+    expect(ESCOPOS as readonly string[]).not.toContain("templates:ler");
+    expect(Object.keys(CATALOGO_ESCOPOS)).not.toContain("templates:ler");
+  });
+
   it("1.26: transcrição da mensagem e gateway da API pública dos apps", async () => {
     nucleo.quando("PUT", "/mensagens/:id/transcricao", req => ({ id: Number(req.params.id), transcricao: (req.corpo as { transcricao: string }).transcricao }));
     nucleo.quando("POST", "/plataforma/apps/agendamentos/v1/agendamentos", () => ({ id: 9 }));

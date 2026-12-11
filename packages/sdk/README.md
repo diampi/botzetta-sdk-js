@@ -65,7 +65,9 @@ await botzetta.empresa(companyId).mensagens.enviar(
 
 Cada chamada usa o token da instalação daquela empresa, renovado sozinho 60 s antes de expirar, com um refresh por vez **dentro do processo**. Com várias instâncias do app, duas podem tentar renovar juntas: o Botzetta tolera o reuso do refresh por alguns segundos e o cliente usa o par que a outra instância salvou, mas o mais seguro é serializar a renovação por empresa (ex.: um lock no seu banco dentro de `salvar`/`obter`). Leituras e escritas idempotentes são repetidas em 5xx, timeout ou falha de rede. Erros chegam como `NucleoErro` (`codigo`, `status`, `requestId`, `tentarDeNovo`, `final`, `assinaturaBloqueada`).
 
-Recursos: `pessoas`, `contatos`, `whatsapps`, `filas`, `tags`, `templates`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
+Recursos: `pessoas`, `contatos`, `whatsapps`, `filas`, `tags`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
+
+Os templates do WhatsApp saíram do núcleo na API 1.32 (SDK 2.0): o recurso `templates`, o tipo `Template`, o escopo `templates:ler` e `conteudo.templateId` foram removidos. Envie o texto pronto em `conteudo.texto` e leia os templates pela API pública do app de agendamentos (`apps.chamar("agendamentos", 1, "GET", "templates")`, escopo `agendamentos.templates:ler`).
 
 ### Complementos da pessoa (API 1.12)
 
@@ -218,7 +220,7 @@ await e.mensagens.enviar({ whatsappId, destino: { contatoId }, conteudo: { midia
 const { nome } = await e.empresa.obter();               // sem escopo
 ```
 
-Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno. Desde a API 1.31, `whatsapps.credenciaisMeta(id)` (`whatsapps:credenciais`, só app interno) devolve a credencial da API oficial da Meta da conexão; guarde o token cifrado e nunca em log.
+Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno. Desde a API 1.31, `whatsapps.credenciaisMeta(id)` (`whatsapps:credenciais`, só app interno) devolve a credencial da API oficial da Meta da conexão; prefira buscá-la a cada uso (com cache curto em memória) a guardar cópia, e nunca a escreva em log.
 
 ### Transcrição e API pública dos apps (API 1.26)
 

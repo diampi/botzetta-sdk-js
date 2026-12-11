@@ -174,16 +174,6 @@ export interface Fila {
   cor: string | null;
 }
 
-export interface Template {
-  id: number;
-  whatsappId: number;
-  nome: string;
-  idioma: string;
-  categoria: string | null;
-  status: string;
-  componentes: unknown[];
-}
-
 /** Contato do atendimento (GET /contatos, escopo contatos:ler). Inclui grupos. */
 export interface Contato {
   id: number;
@@ -232,7 +222,6 @@ export interface EnviarMensagem {
   destino: { pessoaId: number } | { numero: string } | { contatoId: number };
   conteudo: {
     texto?: string | null;
-    templateId?: number | null;
     parametros?: Record<string, string | number> | null;
     /** No máximo 1 mídia. */
     midiaIds?: number[] | null;

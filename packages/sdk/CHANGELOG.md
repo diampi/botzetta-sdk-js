@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.0.0
+
+### Major Changes
+
+- API 1.32: os templates do WhatsApp saíram do núcleo e passaram a ser do app de agendamentos. **Incompatível:** saem o recurso `templates` (`listar`/`obter`), o tipo `Template`, o escopo `templates:ler` (de `ESCOPOS` e `CATALOGO_ESCOPOS`) e `conteudo.templateId` em `mensagens.enviar` (o núcleo recusa o campo com 400). Para enviar o texto de um template, mande o texto já pronto em `conteudo.texto`. Para ler os templates, use a API pública do app de agendamentos: `apps.chamar("agendamentos", 1, "GET", "templates")`, com o escopo `agendamentos.templates:ler`.
+
 ## 1.17.0
 
 ### Minor Changes

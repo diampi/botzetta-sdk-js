@@ -9,7 +9,7 @@ import type {
   DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EnviarMidia, Fila,
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
-  PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Template, Ticket, TipoContato,
+  PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
   TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
   BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
@@ -332,10 +332,6 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         cidades: {
           listar: (p: ListarCidadesParams = {}) =>
             get<Paginado<Cidade>>("/cidades", { busca: p.busca, uf: p.uf, ibge: p.ibge, pagina: p.pagina, porPagina: p.porPagina })
-        },
-        templates: {
-          listar: (p: { whatsappId?: number } = {}) => get<{ dados: Template[] }>("/templates", { whatsappId: p.whatsappId }),
-          obter: (id: number) => get<Template>(`/templates/${id}`)
         },
         usuarios: {
           obter: (id: number) => get<Usuario>(`/usuarios/${id}`),
