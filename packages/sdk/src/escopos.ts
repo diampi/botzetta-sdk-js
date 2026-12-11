@@ -27,7 +27,9 @@ export const ESCOPOS = [
   "webhooks:ler",
   "webhooks:escrever",
   // API 1.25.0 (só app interno: veja ESCOPOS_SO_INTERNO)
-  "integracoes:copiar"
+  "integracoes:copiar",
+  // API 1.31.0 (só app interno: veja ESCOPOS_SO_INTERNO)
+  "whatsapps:credenciais"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -65,6 +67,10 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "integracoes:copiar": {
     rotulo: "Copiar as chaves das integrações de IA da empresa (OpenAI, ElevenLabs)",
     risco: "alto"
+  },
+  "whatsapps:credenciais": {
+    rotulo: "Obter a credencial da API oficial da Meta das conexões de WhatsApp (token, conta e número)",
+    risco: "alto"
   }
 };
 
@@ -78,4 +84,4 @@ export const ESCOPOS_SO_CHAVE: readonly Escopo[] = ["webhooks:ler", "webhooks:es
  * 1.25: escopos que só um app interno (da Botzetta) pode pedir no manifesto. O núcleo também recusa em
  * runtime qualquer token que não seja `servico` nas rotas desses escopos.
  */
-export const ESCOPOS_SO_INTERNO: readonly Escopo[] = ["integracoes:copiar"];
+export const ESCOPOS_SO_INTERNO: readonly Escopo[] = ["integracoes:copiar", "whatsapps:credenciais"];

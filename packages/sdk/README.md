@@ -218,7 +218,7 @@ await e.mensagens.enviar({ whatsappId, destino: { contatoId }, conteudo: { midia
 const { nome } = await e.empresa.obter();               // sem escopo
 ```
 
-Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno.
+Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno. Desde a API 1.31, `whatsapps.credenciaisMeta(id)` (`whatsapps:credenciais`, só app interno) devolve a credencial da API oficial da Meta da conexão; guarde o token cifrado e nunca em log.
 
 ### Transcrição e API pública dos apps (API 1.26)
 

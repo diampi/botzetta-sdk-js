@@ -16,7 +16,7 @@ import type {
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
   IntegracaoCopiada, MensagemTranscrita, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
-  PublicarEventoApp, EventoAppPublicado, ContribuicoesApps
+  PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -286,7 +286,14 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         },
         whatsapps: {
           listar: () => get<{ dados: Whatsapp[] }>("/whatsapps"),
-          obter: (id: number) => get<Whatsapp>(`/whatsapps/${id}`)
+          obter: (id: number) => get<Whatsapp>(`/whatsapps/${id}`),
+          /**
+           * 1.31, whatsapps:credenciais — só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO).
+           * Credencial da API oficial da Meta da conexão, em claro: guarde cifrada, nunca em log, nem a devolva ao
+           * navegador. A resposta é `no-store` e auditada sem o token. Conexão que não é Meta ou sem configuração → 422
+           * ERR_WHATSAPP_NAO_META; de outra empresa → 404.
+           */
+          credenciaisMeta: (id: number) => get<CredencialMetaWhatsapp>(`/whatsapps/${id}/credenciais-meta`)
         },
         filas: { listar: () => get<{ dados: Fila[] }>("/filas") },
         /**

@@ -65,6 +65,20 @@ export interface IntegracaoCopiada {
   parametros: Record<string, unknown>;
 }
 
+/**
+ * 1.31, whatsapps:credenciais (só app interno): credencial da API oficial da Meta da conexão. `token` é segredo:
+ * guarde cifrado, nunca em log, cache ou resposta ao navegador. `versao` é a versão da Graph API (ex.: "v21.0").
+ */
+export interface CredencialMetaWhatsapp {
+  whatsappId: number;
+  /** WABA (WhatsApp Business Account). */
+  contaId: string;
+  /** Phone number id na Meta. */
+  numeroId: string;
+  token: string;
+  versao: string;
+}
+
 /** 1.26, tickets:escrever: resultado de `mensagens.transcrever` (a transcrição gravada, ou a que já existia). */
 export interface MensagemTranscrita {
   id: number;

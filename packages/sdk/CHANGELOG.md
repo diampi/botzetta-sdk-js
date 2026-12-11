@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 1.17.0
+
+### Minor Changes
+
+- API 1.31 (templates do WhatsApp no app, F1): escopo novo `whatsapps:credenciais` (risco alto, só app interno: entra em `ESCOPOS_SO_INTERNO`; nunca vai para chave de integração nem para app de parceiro) e `whatsapps.credenciaisMeta(id)`, que devolve a credencial da API oficial da Meta da conexão (`{ whatsappId, contaId, numeroId, token, versao }`, tipo `CredencialMetaWhatsapp`). Conexão que não é Meta ou sem configuração → 422 `ERR_WHATSAPP_NAO_META`.
+
 ## 1.16.0
 
 ### Minor Changes

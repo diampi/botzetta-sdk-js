@@ -472,6 +472,15 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().headers["idempotency-key"]).toBeUndefined();
   });
 
+  it("1.31: credencial Meta da conexão (só app interno)", async () => {
+    nucleo.quando("GET", "/whatsapps/:id/credenciais-meta", req => ({
+      whatsappId: Number(req.params.id), contaId: "waba", numeroId: "num", token: "EAAx", versao: "v21.0"
+    }));
+    const c = await cliente().empresa(3).whatsapps.credenciaisMeta(5);
+    expect(c).toEqual({ whatsappId: 5, contaId: "waba", numeroId: "num", token: "EAAx", versao: "v21.0" });
+    expect(ultima().caminho).toBe("/whatsapps/5/credenciais-meta");
+  });
+
   it("1.26: transcrição da mensagem e gateway da API pública dos apps", async () => {
     nucleo.quando("PUT", "/mensagens/:id/transcricao", req => ({ id: Number(req.params.id), transcricao: (req.corpo as { transcricao: string }).transcricao }));
     nucleo.quando("POST", "/plataforma/apps/agendamentos/v1/agendamentos", () => ({ id: 9 }));
