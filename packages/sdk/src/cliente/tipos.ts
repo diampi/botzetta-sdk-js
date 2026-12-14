@@ -3,6 +3,7 @@
  * Mudança incompatível aqui só em versão major do pacote.
  */
 import type { Evento, EventoApp } from "../eventos";
+import type { JanelaComercial } from "./tiposCrm";
 
 export interface Paginado<T> {
   dados: T[];
@@ -359,6 +360,7 @@ export type * from "./tiposCamposPersonalizados";
 export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença e integrações
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
+export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
 
 export interface EstagioPipeline {
   id: number;
@@ -370,17 +372,6 @@ export interface EstagioPipeline {
   ativo: boolean;
   /** 1.25: referência estável do estágio (slug), igual entre ambientes e imune a renomeação. */
   referencia: string | null;
-}
-
-/** 1.33: janela comercial do pipeline (só leitura): horário em que automações podem mandar mensagem. */
-export interface JanelaComercial {
-  /** Fuso IANA (padrão America/Sao_Paulo). */
-  timezone: string;
-  /** Dias permitidos (0 = domingo); vazio = todos. */
-  dias: number[];
-  /** "HH:MM"; null = sem limite. */
-  horaInicio: string | null;
-  horaFim: string | null;
 }
 
 export interface Pipeline {
