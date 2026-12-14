@@ -450,7 +450,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             obter: (id: number) => get<Pipeline>(`/pipelines/${id}`)
           },
           oportunidades: {
-            listar: (p: ListarOportunidadesParams = {}) => get<Paginado<Oportunidade>>("/oportunidades", { ...p }),
+            listar: (p: ListarOportunidadesParams = {}) =>
+              get<Paginado<Oportunidade>>("/oportunidades", { ...p, ativo: p.ativo === undefined ? undefined : String(p.ativo) }),
             obter: (id: number) => get<Oportunidade>(`/oportunidades/${id}`),
             tipos: () => get<{ dados: ItemSimples[] }>("/oportunidades/tipos"),
             motivosPerda: () => get<{ dados: ItemSimples[] }>("/oportunidades/motivos-perda"),
@@ -471,7 +472,18 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
              * sobrescreve o resumo gerado pelo vendedor (→ `gravado: false`). Idempotente (sem Idempotency-Key).
              */
             definirResumoCaso: (id: number, p: { resumo: string; ticketId?: number }) =>
-              escrever<ResumoCasoGravado>("PUT", `/oportunidades/${id}/resumo-caso`, p)
+              escrever<ResumoCasoGravado>("PUT", `/oportunidades/${id}/resumo-caso`, p),
+            /** 1.33, crm:ler: tags (de pessoa) vinculadas à oportunidade, por nome. */
+            tags: (id: number) => get<{ tags: Tag[] }>(`/oportunidades/${id}/tags`),
+            /**
+             * 1.33, crm:escrever: vincula uma tag à oportunidade, por id (de `tags.listar()`) ou `{ nome }` (usa a tag de
+             * mesmo nome ou cria). Idempotente. Devolve as tags da oportunidade. Tag de outra empresa ou do kanban → 404.
+             */
+            adicionarTag: (id: number, tag: number | { nome: string }) =>
+              escrever<{ tags: Tag[] }>("POST", `/oportunidades/${id}/tags`, typeof tag === "number" ? { tagId: tag } : tag),
+            /** 1.33, crm:escrever: desvincula a tag. Não vinculada → 200 sem mudança. */
+            removerTag: (id: number, tagId: number) =>
+              chamar<{ tags: Tag[] }>("DELETE", `/oportunidades/${id}/tags/${tagId}`, c, { repetivel: true })
           }
         },
         /** tickets:ler / tickets:escrever. */

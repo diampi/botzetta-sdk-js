@@ -220,7 +220,7 @@ await e.mensagens.enviar({ whatsappId, destino: { contatoId }, conteudo: { midia
 const { nome } = await e.empresa.obter();               // sem escopo
 ```
 
-Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno. Desde a API 1.31, `whatsapps.credenciaisMeta(id)` (`whatsapps:credenciais`, só app interno) devolve a credencial da API oficial da Meta da conexão; prefira buscá-la a cada uso (com cache curto em memória) a guardar cópia, e nunca a escreva em log.
+Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()`/`integracoes.copiar(id)` (`integracoes:copiar`) são só para app interno. Desde a API 1.33, `crm.oportunidades.tags(id)`, `adicionarTag(id, tagId | { nome })` e `removerTag(id, tagId)` cuidam das tags da oportunidade; `listar` aceita `ativo`; o pipeline traz `janelaComercial` (só leitura), a oportunidade `estagioDesde` e o ticket `ultimaRecebidaEm`/`ultimaEnviadaEm` (relógio dos gatilhos temporais). Desde a API 1.31, `whatsapps.credenciaisMeta(id)` (`whatsapps:credenciais`, só app interno) devolve a credencial da API oficial da Meta da conexão; prefira buscá-la a cada uso (com cache curto em memória) a guardar cópia, e nunca a escreva em log.
 
 ### Transcrição e API pública dos apps (API 1.26)
 

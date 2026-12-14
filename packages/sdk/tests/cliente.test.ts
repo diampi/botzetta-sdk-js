@@ -472,6 +472,25 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().headers["idempotency-key"]).toBeUndefined();
   });
 
+  it("1.33: tags da oportunidade e filtro ativo", async () => {
+    nucleo.quando("GET", "/oportunidades/:id/tags", () => ({ tags: [{ id: 1, nome: "Quente", cor: null }] }));
+    nucleo.quando("POST", "/oportunidades/:id/tags", () => ({ tags: [{ id: 1, nome: "Quente", cor: null }] }));
+    nucleo.quando("DELETE", "/oportunidades/:id/tags/:tagId", () => ({ tags: [] }));
+    nucleo.quando("GET", "/oportunidades", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    const crm = cliente().empresa(3).crm.oportunidades;
+    expect((await crm.tags(10)).tags[0]?.nome).toBe("Quente");
+    expect(ultima().caminho).toBe("/oportunidades/10/tags");
+    await crm.adicionarTag(10, 1);
+    expect(ultima().corpo).toEqual({ tagId: 1 });
+    await crm.adicionarTag(10, { nome: "Quente" });
+    expect(ultima().corpo).toEqual({ nome: "Quente" });
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+    expect(await crm.removerTag(10, 1)).toEqual({ tags: [] });
+    expect(ultima().caminho).toBe("/oportunidades/10/tags/1");
+    await crm.listar({ ativo: true, resultado: "aberta" });
+    expect(ultima().consulta).toMatchObject({ ativo: "true", resultado: "aberta" });
+  });
+
   it("1.31: credencial Meta da conexão (só app interno)", async () => {
     nucleo.quando("GET", "/whatsapps/:id/credenciais-meta", req => ({
       whatsappId: Number(req.params.id), contaId: "waba", numeroId: "num", token: "EAAx", versao: "v21.0"

@@ -372,11 +372,24 @@ export interface EstagioPipeline {
   referencia: string | null;
 }
 
+/** 1.33: janela comercial do pipeline (só leitura): horário em que automações podem mandar mensagem. */
+export interface JanelaComercial {
+  /** Fuso IANA (padrão America/Sao_Paulo). */
+  timezone: string;
+  /** Dias permitidos (0 = domingo); vazio = todos. */
+  dias: number[];
+  /** "HH:MM"; null = sem limite. */
+  horaInicio: string | null;
+  horaFim: string | null;
+}
+
 export interface Pipeline {
   id: number;
   nome: string;
   descricao: string | null;
   estagios: EstagioPipeline[];
+  /** 1.33: null = sem janela (sempre permitido). */
+  janelaComercial?: JanelaComercial | null;
 }
 
 export type ResultadoOportunidade = "aberta" | "ganha" | "perdida";
@@ -399,6 +412,8 @@ export interface Oportunidade {
   motivoPerdaId: number | null;
   perdaObservacao: string | null;
   ativo: boolean;
+  /** 1.33: ISO 8601 da última mudança de estágio (sem mudança, a criação). Relógio de inatividade/SLA. */
+  estagioDesde?: string;
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -410,6 +425,8 @@ export interface ListarOportunidadesParams {
   resultado?: ResultadoOportunidade;
   /** ISO 8601 */
   atualizadoDesde?: string;
+  /** 1.33: true = só ativas; false = só inativas. */
+  ativo?: boolean;
   pagina?: number;
   porPagina?: number;
 }
@@ -456,6 +473,10 @@ export interface Ticket {
    * assumindo o ticket ou o ticket fechando limpa o campo (evento `ticket.app-responsavel-alterado`).
    */
   appResponsavel?: string | null;
+  /** 1.33: ISO 8601 da última mensagem recebida do cliente; null = nenhuma. */
+  ultimaRecebidaEm?: string | null;
+  /** 1.33: ISO 8601 da última mensagem enviada ao cliente (sem notas internas); null = nenhuma. */
+  ultimaEnviadaEm?: string | null;
   criadoEm: string;
   atualizadoEm: string;
 }

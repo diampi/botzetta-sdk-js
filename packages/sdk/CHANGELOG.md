@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.1.0
+
+### Minor Changes
+
+- API 1.33 (fluxos do CRM no app, F1): `crm.oportunidades.tags(id)`, `adicionarTag(id, tagId | { nome })` e `removerTag(id, tagId)` (tags de pessoa vinculadas à oportunidade; idempotentes). Filtro `ativo` em `crm.oportunidades.listar`. Campos novos: `Pipeline.janelaComercial` (tipo `JanelaComercial`, só leitura), `Oportunidade.estagioDesde`, `Ticket.ultimaRecebidaEm`/`ultimaEnviadaEm`, `FollowupOportunidade.responsavelId` e `CriarFollowup.responsavelId`. `ContextoMensagem.pessoaId` em `mensagem.recebida` (lido por `contextoMensagem`).
+
 ## 2.0.0
 
 ### Major Changes

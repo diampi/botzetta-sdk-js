@@ -198,6 +198,8 @@ export interface ContextoMensagem {
   primeiraMensagem?: boolean;
   /** 1.24, só `mensagem.recebida`: a IA está desligada para o contato (`contatos.desativarIa`). */
   iaDesativada?: boolean;
+  /** 1.33, só `mensagem.recebida`: pessoa do ticket (senão do contato); null = sem pessoa. */
+  pessoaId?: number | null;
 }
 
 /** Devolve o contexto tipado de `mensagem.recebida`/`mensagem.enviada`; `null` nos demais casos. */
@@ -213,6 +215,7 @@ export function contextoMensagem(evento: Pick<EventoWebhook, "evento" | "context
   if ("appResponsavel" in c) r.appResponsavel = txt(c.appResponsavel);
   if (typeof c.primeiraMensagem === "boolean") r.primeiraMensagem = c.primeiraMensagem;
   if (typeof c.iaDesativada === "boolean") r.iaDesativada = c.iaDesativada;
+  if ("pessoaId" in c) r.pessoaId = num(c.pessoaId);
   return r;
 }
 

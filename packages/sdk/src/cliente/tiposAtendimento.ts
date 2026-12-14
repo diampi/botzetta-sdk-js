@@ -19,6 +19,8 @@ export interface FollowupOportunidade {
   whatsappId: number | null;
   ticketId: number | null;
   origem: OrigemFollowup;
+  /** 1.33: usuário responsável; null = nenhum. */
+  responsavelId?: number | null;
   criadoEm: string;
 }
 
@@ -36,6 +38,8 @@ export interface CriarFollowup {
   ticketId?: number | null;
   /** Padrão "automatico". "ia" = criado por um agente de IA (conta no funil de IA). */
   origem?: "automatico" | "ia";
+  /** 1.33: usuário da empresa responsável pelo follow-up (de outra empresa → 404). */
+  responsavelId?: number | null;
 }
 
 /** 1.25: empresa do token. */

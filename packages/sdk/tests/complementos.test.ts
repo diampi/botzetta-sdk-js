@@ -248,6 +248,13 @@ describe("1.24: contexto de mensagem e do app responsável", () => {
     ocorridoEm: "2026-12-04T12:00:00.000Z"
   };
 
+  it("contextoMensagem lê pessoaId da 1.33", () => {
+    const ev = { evento: "mensagem.recebida", contexto: { ticketId: 8, contatoId: 5, pessoaId: 3 } } as Pick<EventoWebhook, "evento" | "contexto">;
+    expect(contextoMensagem(ev)).toEqual({ ticketId: 8, contatoId: 5, pessoaId: 3 });
+    const semPessoa = { evento: "mensagem.recebida", contexto: { ticketId: 8, contatoId: 5, pessoaId: null } } as Pick<EventoWebhook, "evento" | "contexto">;
+    expect(contextoMensagem(semPessoa)?.pessoaId).toBeNull();
+  });
+
   it("contextoMensagem tipa os campos da 1.24 e aceita eventos antigos", () => {
     expect(contextoMensagem(msg)).toEqual({ ticketId: 8, contatoId: 5, whatsappId: 2, ticketStatus: "pending", appResponsavel: null, primeiraMensagem: true, iaDesativada: false });
     expect(contextoMensagem({ ...msg, contexto: { ticketId: 8, contatoId: 5 } })).toEqual({ ticketId: 8, contatoId: 5 });
