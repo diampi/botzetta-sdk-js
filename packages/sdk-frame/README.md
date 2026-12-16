@@ -51,9 +51,9 @@ try {
 | `abrirPessoa(id)` | Abre o cadastro da pessoa |
 | `toast(mensagem, tipo?)` | Aviso no host: `sucesso`, `erro`, `aviso` ou `info` |
 | `confirmar(opcoes)` | Diálogo de confirmação do host; resolve `true` ou `false` |
-| `redimensionar(altura?)` | Ajusta a altura do iframe (só em extensões) |
+| `redimensionar(altura?)` | Ajusta a altura do iframe (só em extensões). Sem argumento, usa a altura do documento, que não encolhe; para encolher, passe a altura do elemento raiz |
 | `informarRota(caminho)` | Atualiza a URL do host sem recarregar o iframe |
-| `fechar()` | Fecha o diálogo (só em extensões) |
+| `fechar()` | Fecha o diálogo (só em extensões abertas em diálogo) |
 | `aoMudarTema(fn)` / `aoRenovarToken(fn)` | Ouvintes; devolvem a função que cancela |
 | `encerrar()` | Remove o listener de mensagens |
 

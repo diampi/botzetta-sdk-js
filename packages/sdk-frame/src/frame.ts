@@ -45,11 +45,14 @@ export interface ClienteFrame {
   abrirPessoa(id: number): Promise<void>;
   toast(mensagem: string, tipo?: TipoToast): Promise<void>;
   confirmar(opcoes: OpcoesConfirmar): Promise<boolean>;
-  /** Altura em px (sem argumento: altura do documento). Só tem efeito em extensão. */
+  /**
+   * Altura em px. Só tem efeito em extensão. Sem argumento: altura do documento, que cresce com o conteúdo mas nunca
+   * encolhe abaixo da altura atual do iframe; para encolher também, passe a altura do elemento raiz da página.
+   */
   redimensionar(altura?: number): Promise<void>;
-  /** Caminho relativo à rotaBase (ex.: "notas/2"): o host atualiza a URL sem recarregar o iframe. */
+  /** Caminho relativo à rotaBase (ex.: "notas/2"): o host atualiza a URL sem recarregar o iframe. Recusado em "pessoa.ficha". */
   informarRota(caminho: string): Promise<void>;
-  /** Só em extensão: fecha o diálogo. */
+  /** Só em extensão aberta em diálogo ("ticket.acoes"). */
   fechar(): Promise<void>;
   aoMudarTema(fn: (tema: Tema) => void): () => void;
   aoRenovarToken(fn: (token: string) => void): () => void;

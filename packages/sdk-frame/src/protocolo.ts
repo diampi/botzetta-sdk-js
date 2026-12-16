@@ -39,6 +39,21 @@ export interface TicketDaExtensao {
   usuarioId?: number | null;
 }
 
+/** Pessoa da ficha aberta (extensão "pessoa.ficha"): só o id. O resto vem da API, com os escopos do app. */
+export interface PessoaDaExtensao {
+  id: number;
+}
+
+/**
+ * Ponto de extensão que abriu a página; compare `ponto` para saber qual é.
+ * - "ticket.acoes": diálogo aberto por um botão do ticket.
+ * - "pessoa.ficha": card embutido na ficha da pessoa (só app interno da Botzetta). Não há diálogo: `fechar` e
+ *   `informarRota` são recusados.
+ */
+export type ExtensaoDoFrame =
+  | { ponto: "ticket.acoes"; id: string; ticket: TicketDaExtensao; pessoa?: undefined }
+  | { ponto: "pessoa.ficha"; id: string; pessoa: PessoaDaExtensao; ticket?: undefined };
+
 export interface ContextoFrame {
   protocolo: typeof PROTOCOLO;
   /** Token "usuario" (aud app:<slug>, 10 min). Valide no backend do app (assinatura pelo JWKS do Botzetta) antes de confiar nele. */
@@ -56,7 +71,7 @@ export interface ContextoFrame {
   idioma?: string;
   /** Caminho relativo à rotaBase que o host abriu (ex.: "notas/1?x=2"). */
   rota: string;
-  extensao?: { ponto: "ticket.acoes"; id: string; ticket: TicketDaExtensao };
+  extensao?: ExtensaoDoFrame;
 }
 
 export interface Envelope {

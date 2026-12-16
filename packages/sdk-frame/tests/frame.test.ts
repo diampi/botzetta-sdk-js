@@ -73,6 +73,15 @@ describe("iniciarFrame", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
+  it("extensão: ponto diz o que veio; ticket e pessoa são lidos sem estreitar o tipo", async () => {
+    const ficha = await conectar(contexto({ extensao: { ponto: "pessoa.ficha", id: "card", pessoa: { id: 42 } } }));
+    expect(ficha.obterContexto().extensao?.pessoa?.id).toBe(42);
+    expect(ficha.obterContexto().extensao?.ticket).toBeUndefined();
+    ficha.encerrar();
+    const ticket = await conectar(contexto({ extensao: { ponto: "ticket.acoes", id: "x", ticket: { id: 9, contatoId: 3 } } }));
+    expect(ticket.obterContexto().extensao?.ticket?.id).toBe(9);
+  });
+
   it("idioma: repassa o idioma do host (BCP 47) e fica ausente quando um host antigo não envia", async () => {
     const cliente = await conectar(contexto({ idioma: "pt-BR" }));
     expect(cliente.obterContexto().idioma).toBe("pt-BR");

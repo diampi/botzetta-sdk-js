@@ -1,5 +1,12 @@
 # @botzetta/sdk-frame
 
+## 1.2.0
+
+### Minor Changes
+
+- `ContextoFrame.extensao` é uma união por `ponto` (`ExtensaoDoFrame`): além de `ticket.acoes`, o host pode abrir a página como card embutido na ficha da pessoa (`pessoa.ficha`, com `pessoa: { id }`), hoje só em apps internos da Botzetta. `extensao?.ticket` continua compilando. Nenhuma mudança em tempo de execução.
+- Documentação de `redimensionar()`: sem argumento, a altura não encolhe.
+
 ## 1.1.0
 
 ### Minor Changes
