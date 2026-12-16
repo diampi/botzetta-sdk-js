@@ -53,7 +53,9 @@ try {
 | `confirmar(opcoes)` | Diálogo de confirmação do host; resolve `true` ou `false` |
 | `redimensionar(altura?)` | Ajusta a altura do iframe (só em extensões). Sem argumento, usa a altura do documento, que não encolhe; para encolher, passe a altura do elemento raiz |
 | `informarRota(caminho)` | Atualiza a URL do host sem recarregar o iframe |
-| `fechar()` | Fecha o diálogo (só em extensões abertas em diálogo) |
+| `fechar({ mudou? })` | Fecha o diálogo (só em páginas abertas em diálogo) |
+| `abrirDialogo({ caminho, titulo, tamanho? })` | Abre uma página do app num diálogo acima do host; resolve `{ mudou }` ao fechar. Só no card de `pessoa.ficha` (apps internos) |
+| `suporta("dialogo")` | Se o host oferece `abrirDialogo` a esta página |
 | `aoMudarTema(fn)` / `aoRenovarToken(fn)` | Ouvintes; devolvem a função que cancela |
 | `encerrar()` | Remove o listener de mensagens |
 

@@ -1,4 +1,4 @@
 export { iniciarFrame } from "./frame";
-export type { ClienteFrame, OpcoesConfirmar, OpcoesFrame } from "./frame";
+export type { ClienteFrame, OpcoesConfirmar, OpcoesDialogo, OpcoesFrame, ResultadoDialogo } from "./frame";
 export { ErroFrame, PROTOCOLO } from "./protocolo";
-export type { CodigoErroFrame, ContextoFrame, ExtensaoDoFrame, MetodoFrame, PessoaDaExtensao, Tema, TicketDaExtensao, TipoToast } from "./protocolo";
+export type { CodigoErroFrame, ContextoFrame, ExtensaoDoFrame, MetodoFrame, PessoaDaExtensao, RecursoFrame, Tema, TicketDaExtensao, TipoToast } from "./protocolo";

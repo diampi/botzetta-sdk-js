@@ -16,7 +16,11 @@ export type MetodoFrame =
   | "confirmar"
   | "redimensionar"
   | "informarRota"
-  | "fechar";
+  | "fechar"
+  | "abrirDialogo";
+
+/** Recursos opcionais do host (ver `ClienteFrame.suporta`). "dialogo": aceita `abrirDialogo`. */
+export type RecursoFrame = "dialogo";
 
 export type CodigoErroFrame =
   | "ERR_FRAME_PARAMETRO"
@@ -48,11 +52,11 @@ export interface PessoaDaExtensao {
  * Ponto de extensão que abriu a página; compare `ponto` para saber qual é.
  * - "ticket.acoes": diálogo aberto por um botão do ticket.
  * - "pessoa.ficha": card embutido na ficha da pessoa (só app interno da Botzetta). Não há diálogo: `fechar` e
- *   `informarRota` são recusados.
+ *   `informarRota` são recusados. Com `dialogo: true`, é uma página aberta por `abrirDialogo`: `fechar` vale.
  */
 export type ExtensaoDoFrame =
   | { ponto: "ticket.acoes"; id: string; ticket: TicketDaExtensao; pessoa?: undefined }
-  | { ponto: "pessoa.ficha"; id: string; pessoa: PessoaDaExtensao; ticket?: undefined };
+  | { ponto: "pessoa.ficha"; id: string; pessoa: PessoaDaExtensao; dialogo?: boolean; ticket?: undefined };
 
 export interface ContextoFrame {
   protocolo: typeof PROTOCOLO;
@@ -72,6 +76,8 @@ export interface ContextoFrame {
   /** Caminho relativo à rotaBase que o host abriu (ex.: "notas/1?x=2"). */
   rota: string;
   extensao?: ExtensaoDoFrame;
+  /** Recursos opcionais que este host oferece a esta página. Host anterior ao campo não envia. */
+  recursos?: string[];
 }
 
 export interface Envelope {

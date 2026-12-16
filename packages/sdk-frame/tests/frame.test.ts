@@ -73,6 +73,54 @@ describe("iniciarFrame", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
+  it("abrirDialogo: sem suporte do host rejeita sem enviar; com suporte resolve o sinal ao fechar", async () => {
+    const pessoa = { ponto: "pessoa.ficha" as const, id: "card", pessoa: { id: 42 } };
+    const antigo = await conectar(contexto({ extensao: pessoa }));
+    expect(antigo.suporta("dialogo")).toBe(false);
+    await expect(antigo.abrirDialogo({ caminho: "x", titulo: "X" })).rejects.toMatchObject({ codigo: "ERR_FRAME_METODO" });
+    expect(enviados.filter(e => e.msg.tipo === "pedido")).toHaveLength(0);
+    antigo.encerrar();
+
+    vi.useFakeTimers();
+    const p = conectar(contexto({ extensao: pessoa, recursos: ["dialogo"] }));
+    const novo = await p;
+    expect(novo.suporta("dialogo")).toBe(true);
+    const botao = document.body.appendChild(document.createElement("button"));
+    botao.focus();
+    const aberto = novo.abrirDialogo({ caminho: "extensoes/item", titulo: "Novo item" });
+    botao.blur(); // o navegador faz isso quando o foco vai para o diálogo
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    vi.advanceTimersByTime(10 * 60_000); // o usuário demora: sem prazo
+    expect(responder({ ok: true, valor: { mudou: true } }).dados).toEqual({
+      metodo: "abrirDialogo",
+      args: { caminho: "extensoes/item", titulo: "Novo item" }
+    });
+    await expect(aberto).resolves.toEqual({ mudou: true });
+    expect(document.activeElement).not.toBe(botao); // ainda não é a vez do card
+    window.dispatchEvent(new Event("focus"));
+    expect(document.activeElement).toBe(botao);
+    vi.restoreAllMocks();
+    novo.encerrar();
+  });
+
+  it("Esc fecha só a página aberta por abrirDialogo, e respeita preventDefault", async () => {
+    const pedidos = () => enviados.filter(e => e.msg.tipo === "pedido").map(e => e.msg.dados);
+    const esc = () => new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    const card = await conectar(contexto({ extensao: { ponto: "pessoa.ficha", id: "card", pessoa: { id: 42 } } }));
+    window.dispatchEvent(esc());
+    expect(pedidos()).toEqual([]);
+    card.encerrar();
+
+    const dialogo = await conectar(contexto({ extensao: { ponto: "pessoa.ficha", id: "card", pessoa: { id: 42 }, dialogo: true } }));
+    const tratado = esc();
+    tratado.preventDefault();
+    window.dispatchEvent(tratado);
+    expect(pedidos()).toEqual([]);
+    window.dispatchEvent(esc());
+    expect(pedidos()).toEqual([{ metodo: "fechar", args: { mudou: true } }]);
+    dialogo.encerrar();
+  });
+
   it("extensão: ponto diz o que veio; ticket e pessoa são lidos sem estreitar o tipo", async () => {
     const ficha = await conectar(contexto({ extensao: { ponto: "pessoa.ficha", id: "card", pessoa: { id: 42 } } }));
     expect(ficha.obterContexto().extensao?.pessoa?.id).toBe(42);

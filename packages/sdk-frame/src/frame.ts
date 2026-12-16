@@ -6,6 +6,7 @@ import {
   type ContextoFrame,
   type Envelope,
   type MetodoFrame,
+  type RecursoFrame,
   type Tema,
   type TipoToast
 } from "./protocolo";
@@ -36,6 +37,23 @@ export interface OpcoesConfirmar {
   destrutivo?: boolean;
 }
 
+export interface OpcoesDialogo {
+  /** Página do próprio app, relativa à URL base (ex.: "extensoes/oportunidade/12"). Sem "/" no início e sem URL. */
+  caminho: string;
+  /** Título do diálogo, desenhado pelo host (até 100 caracteres). */
+  titulo: string;
+  /** Largura: "pequeno", "medio" (padrão) ou "grande". A altura segue `redimensionar`, até o limite do host. */
+  tamanho?: "pequeno" | "medio" | "grande";
+}
+
+export interface ResultadoDialogo {
+  /**
+   * Se o card deve recarregar. É o que a página informou em `fechar({ mudou })`, ou `true` quando o usuário fechou
+   * pelo X ou Esc: aí o host não sabe se algo foi salvo. Só um sinal: leia os dados na sua API.
+   */
+  mudou: boolean;
+}
+
 export interface ClienteFrame {
   obterContexto(): ContextoFrame;
   /** Token "usuario" válido: renova pelo host quando faltam menos de 30 s. */
@@ -52,8 +70,18 @@ export interface ClienteFrame {
   redimensionar(altura?: number): Promise<void>;
   /** Caminho relativo à rotaBase (ex.: "notas/2"): o host atualiza a URL sem recarregar o iframe. Recusado em "pessoa.ficha". */
   informarRota(caminho: string): Promise<void>;
-  /** Só em extensão aberta em diálogo ("ticket.acoes"). */
-  fechar(): Promise<void>;
+  /**
+   * Só em página aberta em diálogo ("ticket.acoes" ou `abrirDialogo`). `mudou` vai para quem abriu o diálogo e só
+   * tem efeito em `abrirDialogo` (padrão `false`).
+   */
+  fechar(resultado?: { mudou?: boolean }): Promise<void>;
+  /** Se este host oferece o recurso a esta página. Em host antigo é `false`: use outro caminho, como `navegar`. */
+  suporta(recurso: RecursoFrame): boolean;
+  /**
+   * Abre uma página do próprio app num diálogo acima da tela do host, e resolve quando ele fecha. Só no card de
+   * "pessoa.ficha" e um por vez. Sem suporte do host, rejeita com `ERR_FRAME_METODO` sem enviar nada.
+   */
+  abrirDialogo(opcoes: OpcoesDialogo): Promise<ResultadoDialogo>;
   aoMudarTema(fn: (tema: Tema) => void): () => void;
   aoRenovarToken(fn: (token: string) => void): () => void;
   /** Remove o listener de mensagens (pedidos pendentes são rejeitados). */
@@ -118,6 +146,7 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
     function encerrar(): void {
       encerrado = true;
       janela.removeEventListener("message", aoReceber);
+      janela.removeEventListener("keydown", aoTeclar);
       for (const [, p] of pendentes) {
         if (p.timer) clearTimeout(p.timer);
         p.rejeitar(new ErroFrame("ERR_FRAME_ENCERRADO", "cliente encerrado"));
@@ -164,7 +193,20 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
       confirmar: o => pedir<boolean>("confirmar", o, true),
       redimensionar: altura => pedir("redimensionar", { altura: altura ?? janela.document.documentElement.scrollHeight }),
       informarRota: caminho => pedir("informarRota", { caminho }),
-      fechar: () => pedir("fechar"),
+      fechar: resultado => pedir("fechar", resultado),
+      suporta: recurso => (contexto as ContextoFrame).recursos?.includes(recurso) ?? false,
+      async abrirDialogo(o) {
+        if (!cliente.suporta("dialogo")) throw new ErroFrame("ERR_FRAME_METODO", "este host não abre diálogo a partir desta página");
+        const antes = janela.document.activeElement as HTMLElement | null;
+        try {
+          return await pedir<ResultadoDialogo>("abrirDialogo", o, true);
+        } finally {
+          // O host devolve o foco ao iframe, mas o navegador esquece o elemento que o tinha aqui dentro.
+          const devolver = () => antes?.focus?.();
+          if (janela.document.hasFocus()) devolver();
+          else janela.addEventListener("focus", devolver, { once: true });
+        }
+      },
       aoMudarTema(fn) {
         ouvintesTema.add(fn);
         return () => ouvintesTema.delete(fn);
@@ -175,6 +217,11 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
       },
       encerrar
     };
+
+    // O Esc dentro do iframe não chega ao host. Página que trata o Esc (menu aberto, formulário) usa preventDefault.
+    function aoTeclar(e: KeyboardEvent): void {
+      if (e.key === "Escape" && !e.defaultPrevented) cliente.fechar({ mudou: true }).catch(() => undefined);
+    }
 
     function aoReceber(e: MessageEvent): void {
       // Só o host que enquadra esta página, numa origem permitida, e (depois do handshake) sempre a mesma.
@@ -194,6 +241,7 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
         origemHost = e.origin;
         contexto = ctx;
         aplicarTema(janela, ctx.tema); // antes de resolver: sem piscar
+        if (ctx.extensao?.ponto === "pessoa.ficha" && ctx.extensao.dialogo) janela.addEventListener("keydown", aoTeclar);
         resolver(cliente);
         return;
       }
