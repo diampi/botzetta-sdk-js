@@ -5,6 +5,8 @@ import {
   type CodigoErroFrame,
   type ContextoFrame,
   type Envelope,
+  type ExtensaoDoFrame,
+  type ExtensaoTicket,
   type MetodoFrame,
   type RecursoFrame,
   type Tema,
@@ -54,8 +56,8 @@ export interface ResultadoDialogo {
   mudou: boolean;
 }
 
-export interface ClienteFrame {
-  obterContexto(): ContextoFrame;
+export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
+  obterContexto(): ContextoFrame<E>;
   /** Token "usuario" válido: renova pelo host quando faltam menos de 30 s. */
   obterToken(): Promise<string>;
   /** Caminho interno do host (ex.: "/pessoas/42"). */
@@ -116,8 +118,13 @@ function aplicarTema(janela: Window, tema: Tema): void {
 /**
  * Conecta a página (dentro do iframe do host) ao Botzetta: envia "pronto" e espera o contexto
  * (token "usuario", empresa, usuário, tema). Só aceita mensagens do window.parent vindas de origensHost.
+ *
+ * App interno que declara "pessoa.ficha" usa `iniciarFrame<ExtensaoDoFrame>(…)`: `contexto.extensao` passa a cobrir os dois pontos.
  */
-export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promise<ClienteFrame> {
+export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
+  opcoes: OpcoesFrame,
+  janelas?: JanelasFrame
+): Promise<ClienteFrame<E>> {
   const origens = normalizarOrigens(opcoes?.origensHost);
   const janela = janelas?.janela ?? window;
   const pai = janelas?.pai ?? window.parent;
@@ -125,14 +132,14 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
     return Promise.reject(new ErroFrame("ERR_FRAME_FORA_DO_HOST", "a página não está dentro do Botzetta (sem window.parent)"));
 
   let origemHost: string | null = null;
-  let contexto: ContextoFrame | null = null;
+  let contexto: ContextoFrame<E> | null = null;
   let seq = 0;
   let encerrado = false;
   const pendentes = new Map<string, { resolver(v: unknown): void; rejeitar(e: Error): void; timer?: ReturnType<typeof setTimeout> }>();
   const ouvintesTema = new Set<(t: Tema) => void>();
   const ouvintesToken = new Set<(t: string) => void>();
 
-  return new Promise<ClienteFrame>((resolver, rejeitar) => {
+  return new Promise<ClienteFrame<E>>((resolver, rejeitar) => {
     const timerHandshake = setTimeout(() => {
       encerrar();
       rejeitar(new ErroFrame("ERR_FRAME_TIMEOUT", "o host não respondeu ao handshake"));
@@ -179,13 +186,13 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
       ouvintesToken.forEach(fn => fn(t.token as string));
     }
 
-    const cliente: ClienteFrame = {
-      obterContexto: () => contexto as ContextoFrame,
+    const cliente: ClienteFrame<E> = {
+      obterContexto: () => contexto as ContextoFrame<E>,
       async obterToken() {
-        const ctx = contexto as ContextoFrame;
+        const ctx = contexto as ContextoFrame<E>;
         if (Date.parse(ctx.expiraEm) - Date.now() > MARGEM_TOKEN_MS) return ctx.token;
         atualizarToken(await pedir("token"));
-        return (contexto as ContextoFrame).token;
+        return (contexto as ContextoFrame<E>).token;
       },
       navegar: caminho => pedir("navegar", { caminho }),
       abrirPessoa: id => pedir("abrirPessoa", { id }),
@@ -194,7 +201,7 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
       redimensionar: altura => pedir("redimensionar", { altura: altura ?? janela.document.documentElement.scrollHeight }),
       informarRota: caminho => pedir("informarRota", { caminho }),
       fechar: resultado => pedir("fechar", resultado),
-      suporta: recurso => (contexto as ContextoFrame).recursos?.includes(recurso) ?? false,
+      suporta: recurso => (contexto as ContextoFrame<E>).recursos?.includes(recurso) ?? false,
       async abrirDialogo(o) {
         if (!cliente.suporta("dialogo")) throw new ErroFrame("ERR_FRAME_METODO", "este host não abre diálogo a partir desta página");
         const antes = janela.document.activeElement as HTMLElement | null;
@@ -231,7 +238,7 @@ export function iniciarFrame(opcoes: OpcoesFrame, janelas?: JanelasFrame): Promi
 
       if (msg.tipo === "contexto") {
         if (contexto) return; // um handshake por carga da página
-        const ctx = msg.dados as ContextoFrame | undefined;
+        const ctx = msg.dados as ContextoFrame<E> | undefined;
         clearTimeout(timerHandshake);
         if (ctx?.protocolo !== PROTOCOLO || typeof ctx.token !== "string") {
           encerrar();

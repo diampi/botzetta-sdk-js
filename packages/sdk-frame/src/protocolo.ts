@@ -54,11 +54,12 @@ export interface PessoaDaExtensao {
  * - "pessoa.ficha": card embutido na ficha da pessoa (só app interno da Botzetta). Não há diálogo: `fechar` e
  *   `informarRota` são recusados. Com `dialogo: true`, é uma página aberta por `abrirDialogo`: `fechar` vale.
  */
-export type ExtensaoDoFrame =
-  | { ponto: "ticket.acoes"; id: string; ticket: TicketDaExtensao; pessoa?: undefined }
-  | { ponto: "pessoa.ficha"; id: string; pessoa: PessoaDaExtensao; dialogo?: boolean; ticket?: undefined };
+export type ExtensaoDoFrame = ExtensaoTicket | ExtensaoPessoa;
+export type ExtensaoTicket = { ponto: "ticket.acoes"; id: string; ticket: TicketDaExtensao; pessoa?: undefined };
+export type ExtensaoPessoa = { ponto: "pessoa.ficha"; id: string; pessoa: PessoaDaExtensao; dialogo?: boolean; ticket?: undefined };
 
-export interface ContextoFrame {
+/** `E`: os pontos que o app declara. O padrão é só "ticket.acoes", o único ponto aberto a parceiros. */
+export interface ContextoFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
   protocolo: typeof PROTOCOLO;
   /** Token "usuario" (aud app:<slug>, 10 min). Valide no backend do app (assinatura pelo JWKS do Botzetta) antes de confiar nele. */
   token: string;
@@ -75,7 +76,7 @@ export interface ContextoFrame {
   idioma?: string;
   /** Caminho relativo à rotaBase que o host abriu (ex.: "notas/1?x=2"). */
   rota: string;
-  extensao?: ExtensaoDoFrame;
+  extensao?: E;
   /** Recursos opcionais que este host oferece a esta página. Host anterior ao campo não envia. */
   recursos?: string[];
 }

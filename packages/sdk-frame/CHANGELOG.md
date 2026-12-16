@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- `ContextoFrame.extensao` é uma união por `ponto` (`ExtensaoDoFrame`): além de `ticket.acoes`, o host pode abrir a página como card embutido na ficha da pessoa (`pessoa.ficha`, com `pessoa: { id }`), hoje só em apps internos da Botzetta. `extensao?.ticket` continua compilando.
+- Página embutida como card na ficha da pessoa (`pessoa.ficha`, com `pessoa: { id }`), hoje só em apps internos da Botzetta. Para tipar os dois pontos, use `iniciarFrame<ExtensaoDoFrame>(…)` (`ClienteFrame` e `ContextoFrame` aceitam o mesmo parâmetro). Sem o parâmetro, `extensao` continua sendo só a de `ticket.acoes`: nada muda no código existente.
 - `abrirDialogo({ caminho, titulo, tamanho? })`, só no card de `pessoa.ficha`: abre uma página do app num diálogo acima do host e resolve `{ mudou }` quando ele fecha. `fechar({ mudou })` devolve o sinal. `suporta("dialogo")` (lê `contexto.recursos`) diz se o host oferece o recurso; em host antigo, `abrirDialogo` rejeita com `ERR_FRAME_METODO`. Ao fechar, o foco volta ao elemento que abriu o diálogo.
 - Na página aberta por `abrirDialogo`, o Esc fecha o diálogo, a menos que a página o trate com `preventDefault`.
 - Documentação de `redimensionar()`: sem argumento, a altura não encolhe.

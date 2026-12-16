@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ErroFrame, iniciarFrame, PROTOCOLO, type ContextoFrame } from "../src";
+import { ErroFrame, iniciarFrame, PROTOCOLO, type ContextoFrame, type ExtensaoDoFrame } from "../src";
 
 const HOST = "https://app.botzetta.com.br";
 
-const contexto = (extra: Partial<ContextoFrame> = {}): ContextoFrame => ({
+const contexto = (extra: Partial<ContextoFrame<ExtensaoDoFrame>> = {}): ContextoFrame<ExtensaoDoFrame> => ({
   protocolo: PROTOCOLO,
   token: "tok-1",
   expiraEm: new Date(Date.now() + 10 * 60_000).toISOString(),
@@ -41,7 +41,7 @@ const chegar = (data: unknown, origin = HOST, source: Window | null = pai) =>
 const envelope = (tipo: string, dados?: unknown, id?: string) => ({ botzetta: PROTOCOLO, tipo, dados, id });
 
 async function conectar(ctx = contexto()) {
-  const p = iniciarFrame({ origensHost: [HOST, "https://outro.botzetta.com.br/"] }, { janela: window, pai });
+  const p = iniciarFrame<ExtensaoDoFrame>({ origensHost: [HOST, "https://outro.botzetta.com.br/"] }, { janela: window, pai });
   chegar(envelope("contexto", ctx));
   return p;
 }
@@ -119,6 +119,14 @@ describe("iniciarFrame", () => {
     window.dispatchEvent(esc());
     expect(pedidos()).toEqual([{ metodo: "fechar", args: { mudou: true } }]);
     dialogo.encerrar();
+  });
+
+  it("sem parâmetro de tipo, extensao.ticket não é opcional (código de parceiro escrito para a 1.1 compila)", async () => {
+    const p = iniciarFrame({ origensHost: [HOST] }, { janela: window, pai });
+    chegar(envelope("contexto", contexto({ extensao: { ponto: "ticket.acoes", id: "x", ticket: { id: 9, contatoId: 3 } } })));
+    const { extensao } = (await p).obterContexto();
+    if (extensao) expect(extensao.ticket.id).toBe(9); // o typecheck é a prova
+    expect(extensao?.ticket.contatoId).toBe(3);
   });
 
   it("extensão: ponto diz o que veio; ticket e pessoa são lidos sem estreitar o tipo", async () => {
