@@ -309,6 +309,25 @@ describe("criarCliente: API 1.19", () => {
     expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/tags/6"]);
   });
 
+  it("1.34: tags.resolver acha ou cria pelo nome, sem Idempotency-Key e com nova tentativa em 5xx", async () => {
+    let vezes = 0;
+    nucleo.quando("POST", "/tags/resolver", () =>
+      ++vezes === 1 ? { status: 503, corpo: { error: "ERR_X", message: "x" } } : { tag: { id: 7, nome: "VIP", cor: "#A4CCCC" }, criada: false }
+    );
+    expect(await cliente().empresa(3).tags.resolver("vip")).toEqual({ tag: { id: 7, nome: "VIP", cor: "#A4CCCC" }, criada: false });
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["POST", "/tags/resolver", { nome: "vip" }]);
+    expect(ultima().headers["idempotency-key"]).toBeUndefined();
+    expect(vezes).toBe(2);
+  });
+
+  it("1.34: tag.removida no catálogo e eventos.publicar aceita oportunidade.*", async () => {
+    expect(CATALOGO_EVENTOS["tag.removida"]).toMatchObject({ escopo: "pessoas:ler", recursoTipo: "tag" });
+    nucleo.quando("POST", "/eventos", () => ({ status: 202, corpo: { eventoId: null } }));
+    const contexto = { pessoaId: 1, pipelineId: 2, estagioId: 3 };
+    await cliente().empresa(3).eventos.publicar("oportunidade.criada", { recursoId: 9, contexto }, { idempotencyKey: "op" });
+    expect(ultima().corpo).toEqual({ recursoId: 9, contexto, evento: "oportunidade.criada" });
+  });
+
   it("rótulos de pessoas:escrever e pessoas:excluir citam os catálogos", () => {
     expect(CATALOGO_ESCOPOS["pessoas:escrever"].rotulo).toMatch(/tipos de pessoa, tags/);
     expect(CATALOGO_ESCOPOS["pessoas:excluir"].rotulo).toMatch(/tipos de pessoa, tags/);

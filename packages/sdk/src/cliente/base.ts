@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NucleoErro } from "../erros/NucleoErro";
 import { PREFIXO_API } from "../constantes";
 import { baseSegura } from "../url";
-import type { EventoApp } from "../eventos";
+import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
   Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
   CriarDocumentoPessoa, CriarEnderecoPessoa, CriarOportunidade, CriarPessoa, DadosContatoPessoa, DadosDocumentoPessoa,
@@ -10,7 +10,7 @@ import type {
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
-  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
+  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, TagResolvida, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
   BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
@@ -305,11 +305,16 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           listar: (p: BuscaCatalogoParams = {}) => get<{ dados: TagCatalogo[] }>("/tags", { busca: p.busca }),
           /** 1.19. Sem unicidade, como a tela: mesmo nome e mesma cor de uma tag existente devolve essa tag. */
           criar: (dados: CriarTag, o: { idempotencyKey: string }) => criar<Tag>("/tags", dados, o),
+          /**
+           * 1.34, pessoas:escrever: a tag com esse nome (sem diferenciar maiúsculas) ou uma nova, sem vincular a nada.
+           * `criada` diz se nasceu agora. Idempotente, também em chamadas simultâneas: não precisa de Idempotency-Key.
+           */
+          resolver: (nome: string) => escrever<TagResolvida>("POST", "/tags/resolver", { nome }),
           /** 1.19. Tag de outra empresa ou raia do kanban → 404. */
           atualizar: (id: number, dados: DadosTag) => escrever<Tag>("PATCH", `/tags/${id}`, dados),
           /**
            * 1.19, pessoas:excluir. Exclui a tag e os vínculos dela (como a tela); cada pessoa que tinha a tag
-           * recebe `pessoa.atualizada` (`complemento: "tag"`, `removido`). Repetido em 5xx: 404 = já excluída.
+           * recebe `pessoa.atualizada` (`complemento: "tag"`, `removido`) e, 1.34, a empresa recebe `tag.removida`. Repetido em 5xx: 404 = já excluída.
            */
           excluir: (id: number) => chamar<void>("DELETE", `/tags/${id}`, c, { repetivel: true })
         },
@@ -380,10 +385,11 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         /**
          * 1.30, só app interno: publica um evento do `eventos[]` do próprio manifesto no barramento de webhooks.
          * Sinal só com ids (`contexto` sem texto livre). `eventoId` null = ninguém assina na empresa.
-         * Fora do manifesto → 403 ERR_EVENTO_NAO_DECLARADO. Repetir a `idempotencyKey` nunca publica de novo.
+         * Fora do manifesto → 403 ERR_EVENTO_NAO_DECLARADO. 1.34: `oportunidade.*` só pelo app `crm`; enquanto o núcleo
+         * ainda publica esses eventos → 409 ERR_EVENTO_PUBLICADO_PELO_NUCLEO. Repetir a `idempotencyKey` nunca publica de novo.
          */
         eventos: {
-          publicar: (evento: EventoApp, dados: Omit<PublicarEventoApp, "evento">, o: { idempotencyKey: string }) =>
+          publicar: (evento: EventoApp | EventoNucleoDeApp, dados: Omit<PublicarEventoApp, "evento">, o: { idempotencyKey: string }) =>
             criar<EventoAppPublicado>("/eventos", { ...dados, evento }, o)
         },
         midias: {

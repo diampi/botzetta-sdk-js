@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.2.0
+
+### Minor Changes
+
+- API 1.34 (CRM no app, F1): `tags.resolver(nome)` (pessoas:escrever) acha a tag de pessoa pelo nome, sem diferenciar maiúsculas, ou cria uma nova, sem vincular a nada; devolve `{ tag, criada }` (tipo `TagResolvida`), é idempotente e seguro em chamadas simultâneas. Evento novo `tag.removida` (`pessoas:ler`, `contexto: { tagId }`), gerado quando uma tag de pessoa é excluída pela API ou pela tela. `eventos.publicar` aceita `oportunidade.criada`, `.movida`, `.ganha` e `.perdida` (tipo `EventoNucleoDeApp`), só para o app `crm` da Botzetta: nome e conteúdo não mudam para quem recebe.
+
 ## 2.1.0
 
 ### Minor Changes

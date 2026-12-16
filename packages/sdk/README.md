@@ -180,7 +180,10 @@ const tipo = await e.tiposPessoa.criar({ nome: "Parceiro", cor: "#3B82F6" }, { i
 await e.tiposPessoa.atualizar(tipo.id, { nome: "Parceiro comercial" });
 await e.tiposPessoa.excluir(tipo.id); // vinculado a alguma pessoa → 409 ERR_PESSOA_TIPO_EM_USO
 await e.tags.excluir(5);               // apaga os vínculos e gera pessoa.atualizada (complemento "tag", removido)
+const { tag, criada } = await e.tags.resolver("Cliente VIP"); // 1.34: acha pelo nome (sem caixa) ou cria; seguro em paralelo
 ```
+
+Desde a API 1.34, excluir uma tag (pela API ou pela tela) também gera `tag.removida` (`pessoas:ler`, `contexto: { tagId }`): se o seu app guarda vínculos por `tagId`, apague-os ao receber.
 
 ### Campos personalizados e grupos (API 1.20)
 

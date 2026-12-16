@@ -147,6 +147,12 @@ export interface TagCatalogo extends Tag {
   usos: number;
 }
 
+/** 1.34: resposta de `tags.resolver`. `criada` = não havia tag com esse nome. */
+export interface TagResolvida {
+  tag: Tag;
+  criada: boolean;
+}
+
 /** 1.19, pessoas:escrever: `tags.criar`. Nome com 3 a 255 caracteres; cor `#RRGGBB` (sem cor, a padrão da tela). */
 export interface CriarTag {
   nome: string;

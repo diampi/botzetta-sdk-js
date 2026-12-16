@@ -20,6 +20,7 @@ export {
   ehEventoApp,
   type Evento,
   type EventoApp,
+  type EventoNucleoDeApp,
   type EventoWebhook,
   type ComplementoPessoa,
   type AcaoComplementoPessoa,

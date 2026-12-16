@@ -16,6 +16,8 @@ export const CATALOGO_EVENTOS = {
   "pessoa.atualizada": { escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa atualizada" },
   /** 1.14: pessoa excluída (soft-delete), pela API ou pela tela. Sem contexto: o id está em `recurso.id`. */
   "pessoa.removida": { escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa excluída" },
+  /** 1.34: tag de pessoa excluída do catálogo, pela API ou pela tela. `contexto: { tagId }`. Raia do kanban não gera. */
+  "tag.removida": { escopo: "pessoas:ler", recursoTipo: "tag", rotulo: "Tag excluída" },
   "oportunidade.criada": { escopo: "crm:ler", recursoTipo: "oportunidade", rotulo: "Oportunidade criada" },
   "oportunidade.movida": { escopo: "crm:ler", recursoTipo: "oportunidade", rotulo: "Oportunidade mudou de estágio" },
   "oportunidade.ganha": { escopo: "crm:ler", recursoTipo: "oportunidade", rotulo: "Oportunidade ganha" },
@@ -52,6 +54,12 @@ export type EventoApp = `${string}.${string}.${string}`;
 export function ehEventoApp(evento: string): evento is EventoApp {
   return /^[a-z][a-z0-9]{2,30}\.[a-z][a-z0-9]*(-[a-z0-9]+)*\.[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(evento);
 }
+
+/**
+ * 1.34: evento do catálogo publicado por um app interno da Botzetta em vez do núcleo. Quem recebe não percebe a
+ * diferença: nome, `recurso.tipo` e `contexto` são os mesmos.
+ */
+export type EventoNucleoDeApp = Extract<Evento, `oportunidade.${string}`>;
 
 /** Corpo do POST (versão 1). Deduplique pelo `id`: a entrega é "pelo menos uma vez" e sem ordem garantida. */
 export interface EventoWebhook {

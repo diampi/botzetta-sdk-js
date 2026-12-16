@@ -3,15 +3,18 @@
  * contribuição do manifesto (`eventos`, `automacao`, `variaveis`, `dependencias`). Só app interno da Botzetta publica
  * e lê as contribuições.
  */
-import type { Evento, EventoApp } from "../eventos";
+import type { Evento, EventoApp, EventoNucleoDeApp } from "../eventos";
 
 /** Valor permitido no `contexto` de um evento de app: só ids, números e booleanos (nunca dado pessoal). */
 export type ValorContextoEventoApp = number | number[] | boolean | null | string;
 
 export interface PublicarEventoApp {
-  /** `<slug>.<entidade>.<acao>`, declarado no `eventos[]` do manifesto ativo do próprio app. */
-  evento: EventoApp;
-  /** Id do recurso (`recurso.id` na entrega; `recurso.tipo` = `<slug>.<entidade>`). */
+  /**
+   * `<slug>.<entidade>.<acao>`, declarado no `eventos[]` do manifesto ativo do próprio app. 1.34: o app `crm` também
+   * publica `oportunidade.*`, com o `contexto` que o catálogo documenta.
+   */
+  evento: EventoApp | EventoNucleoDeApp;
+  /** Id do recurso (`recurso.id` na entrega; `recurso.tipo` = `<slug>.<entidade>`, ou `oportunidade`). */
   recursoId: number;
   /**
    * Até 20 chaves camelCase. Strings só "de id" (`^[a-z0-9][a-z0-9_:-]{0,63}$`): sem espaço, `@`, ponto nem
