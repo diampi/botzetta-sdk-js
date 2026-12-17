@@ -1,5 +1,12 @@
 # @botzetta/sdk-frame
 
+## 1.3.0
+
+### Minor Changes
+
+- `abrirFichaPessoa(id)`: abre a ficha da pessoa num diálogo do host, acima da página do app, e resolve `{ mudou }` quando ele fecha. `iniciarConversa({ telefone })`: abre o diálogo "Nova conversa" do host e resolve `{ iniciada }`. Os dois são só para apps internos da Botzetta.
+- `suporta("ficha-pessoa")` e `suporta("nova-conversa")` dizem se o host oferece cada um; sem suporte, o método rejeita com `ERR_FRAME_METODO` sem enviar nada. Nada muda no código existente.
+
 ## 1.2.0
 
 ### Minor Changes

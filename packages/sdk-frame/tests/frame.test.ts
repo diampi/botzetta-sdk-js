@@ -103,6 +103,29 @@ describe("iniciarFrame", () => {
     novo.encerrar();
   });
 
+  it("abrirFichaPessoa e iniciarConversa: só com o recurso do host, sem prazo, um não libera o outro", async () => {
+    const antigo = await conectar();
+    await expect(antigo.abrirFichaPessoa(42)).rejects.toMatchObject({ codigo: "ERR_FRAME_METODO" });
+    await expect(antigo.iniciarConversa({ telefone: "5565999990000" })).rejects.toMatchObject({ codigo: "ERR_FRAME_METODO" });
+    expect(enviados.filter(e => e.msg.tipo === "pedido")).toHaveLength(0);
+    antigo.encerrar();
+
+    vi.useFakeTimers();
+    const soConversa = await conectar(contexto({ recursos: ["nova-conversa"] }));
+    await expect(soConversa.abrirFichaPessoa(42)).rejects.toMatchObject({ codigo: "ERR_FRAME_METODO" });
+    const conversa = soConversa.iniciarConversa({ telefone: "5565999990000" });
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(responder({ ok: true, valor: { iniciada: false } }).dados).toEqual({ metodo: "iniciarConversa", args: { telefone: "5565999990000" } });
+    await expect(conversa).resolves.toEqual({ iniciada: false });
+    soConversa.encerrar();
+
+    const completo = await conectar(contexto({ recursos: ["ficha-pessoa", "nova-conversa"] }));
+    const ficha = completo.abrirFichaPessoa(42);
+    expect(responder({ ok: true, valor: { mudou: true } }).dados).toEqual({ metodo: "abrirFichaPessoa", args: { id: 42 } });
+    await expect(ficha).resolves.toEqual({ mudou: true });
+    completo.encerrar();
+  });
+
   it("Esc fecha só a página aberta por abrirDialogo, e respeita preventDefault", async () => {
     const pedidos = () => enviados.filter(e => e.msg.tipo === "pedido").map(e => e.msg.dados);
     const esc = () => new KeyboardEvent("keydown", { key: "Escape", cancelable: true });

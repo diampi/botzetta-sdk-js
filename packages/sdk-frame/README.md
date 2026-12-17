@@ -55,7 +55,9 @@ try {
 | `informarRota(caminho)` | Atualiza a URL do host sem recarregar o iframe |
 | `fechar({ mudou? })` | Fecha o diálogo (só em páginas abertas em diálogo) |
 | `abrirDialogo({ caminho, titulo, tamanho? })` | Abre uma página do app num diálogo acima do host; resolve `{ mudou }` ao fechar. Só no card de `pessoa.ficha` (apps internos) |
-| `suporta("dialogo")` | Se o host oferece `abrirDialogo` a esta página |
+| `abrirFichaPessoa(id)` | Abre a ficha da pessoa num diálogo do host; resolve `{ mudou }` ao fechar (só em tela inteira de apps internos) |
+| `iniciarConversa({ telefone })` | Abre o diálogo "Nova conversa" do host; resolve `{ iniciada }` (só apps internos) |
+| `suporta(recurso)` | Se o host oferece a esta página `abrirDialogo` (`"dialogo"`), `abrirFichaPessoa` (`"ficha-pessoa"`) ou `iniciarConversa` (`"nova-conversa"`) |
 | `aoMudarTema(fn)` / `aoRenovarToken(fn)` | Ouvintes; devolvem a função que cancela |
 | `encerrar()` | Remove o listener de mensagens |
 

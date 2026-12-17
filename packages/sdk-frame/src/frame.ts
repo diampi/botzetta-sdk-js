@@ -56,6 +56,11 @@ export interface ResultadoDialogo {
   mudou: boolean;
 }
 
+export interface ResultadoConversa {
+  /** `true`: o atendimento foi aberto e o host está indo para ele. `false`: o usuário desistiu. */
+  iniciada: boolean;
+}
+
 export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
   obterContexto(): ContextoFrame<E>;
   /** Token "usuario" válido: renova pelo host quando faltam menos de 30 s. */
@@ -84,6 +89,17 @@ export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
    * "pessoa.ficha" e um por vez. Sem suporte do host, rejeita com `ERR_FRAME_METODO` sem enviar nada.
    */
   abrirDialogo(opcoes: OpcoesDialogo): Promise<ResultadoDialogo>;
+  /**
+   * Abre a ficha da pessoa num diálogo do host, acima da sua página, e resolve quando ele fecha. `mudou` é sempre
+   * `true`: o host não diz o que foi salvo, então recarregue. Só em tela inteira de app interno da Botzetta; sem
+   * suporte do host (ou sem acesso a pessoas), rejeita com `ERR_FRAME_METODO` sem enviar nada.
+   */
+  abrirFichaPessoa(id: number): Promise<ResultadoDialogo>;
+  /**
+   * Abre o diálogo "Nova conversa" do host com a busca preenchida pelo telefone (só dígitos, de 8 a 20). Se o usuário
+   * iniciar o atendimento, o host vai para ele. Só em app interno da Botzetta; sem suporte, rejeita como acima.
+   */
+  iniciarConversa(opcoes: { telefone: string }): Promise<ResultadoConversa>;
   aoMudarTema(fn: (tema: Tema) => void): () => void;
   aoRenovarToken(fn: (token: string) => void): () => void;
   /** Remove o listener de mensagens (pedidos pendentes são rejeitados). */
@@ -186,6 +202,20 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
       ouvintesToken.forEach(fn => fn(t.token as string));
     }
 
+    /** Pedido que abre um diálogo no host: sem prazo, e o foco volta ao elemento que o abriu. */
+    async function pedirDialogo<T>(recurso: RecursoFrame, metodo: MetodoFrame, args: unknown): Promise<T> {
+      if (!cliente.suporta(recurso)) throw new ErroFrame("ERR_FRAME_METODO", `este host não oferece ${metodo} a esta página`);
+      const antes = janela.document.activeElement as HTMLElement | null;
+      try {
+        return await pedir<T>(metodo, args, true);
+      } finally {
+        // O host devolve o foco ao iframe, mas o navegador esquece o elemento que o tinha aqui dentro.
+        const devolver = () => antes?.focus?.();
+        if (janela.document.hasFocus()) devolver();
+        else janela.addEventListener("focus", devolver, { once: true });
+      }
+    }
+
     const cliente: ClienteFrame<E> = {
       obterContexto: () => contexto as ContextoFrame<E>,
       async obterToken() {
@@ -202,18 +232,9 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
       informarRota: caminho => pedir("informarRota", { caminho }),
       fechar: resultado => pedir("fechar", resultado),
       suporta: recurso => (contexto as ContextoFrame<E>).recursos?.includes(recurso) ?? false,
-      async abrirDialogo(o) {
-        if (!cliente.suporta("dialogo")) throw new ErroFrame("ERR_FRAME_METODO", "este host não abre diálogo a partir desta página");
-        const antes = janela.document.activeElement as HTMLElement | null;
-        try {
-          return await pedir<ResultadoDialogo>("abrirDialogo", o, true);
-        } finally {
-          // O host devolve o foco ao iframe, mas o navegador esquece o elemento que o tinha aqui dentro.
-          const devolver = () => antes?.focus?.();
-          if (janela.document.hasFocus()) devolver();
-          else janela.addEventListener("focus", devolver, { once: true });
-        }
-      },
+      abrirDialogo: o => pedirDialogo("dialogo", "abrirDialogo", o),
+      abrirFichaPessoa: id => pedirDialogo("ficha-pessoa", "abrirFichaPessoa", { id }),
+      iniciarConversa: o => pedirDialogo("nova-conversa", "iniciarConversa", { telefone: o.telefone }),
       aoMudarTema(fn) {
         ouvintesTema.add(fn);
         return () => ouvintesTema.delete(fn);

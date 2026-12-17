@@ -17,10 +17,17 @@ export type MetodoFrame =
   | "redimensionar"
   | "informarRota"
   | "fechar"
-  | "abrirDialogo";
+  | "abrirDialogo"
+  | "abrirFichaPessoa"
+  | "iniciarConversa";
 
-/** Recursos opcionais do host (ver `ClienteFrame.suporta`). "dialogo": aceita `abrirDialogo`. */
-export type RecursoFrame = "dialogo";
+/**
+ * Recursos opcionais do host (ver `ClienteFrame.suporta`).
+ * - "dialogo": aceita `abrirDialogo`.
+ * - "ficha-pessoa": aceita `abrirFichaPessoa`. Só vem quando o usuário pode ver pessoas.
+ * - "nova-conversa": aceita `iniciarConversa`.
+ */
+export type RecursoFrame = "dialogo" | "ficha-pessoa" | "nova-conversa";
 
 export type CodigoErroFrame =
   | "ERR_FRAME_PARAMETRO"
