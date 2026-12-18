@@ -15,7 +15,7 @@ import type {
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
-  IntegracaoCopiada, MensagemTranscrita, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
+  IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp
 } from "./tipos";
 
@@ -349,9 +349,15 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           /**
            * 1.26, tickets:escrever: grava a transcrição (ou o texto extraído) de uma mensagem RECEBIDA de áudio, imagem ou
            * documento. Nunca sobrescreve: já transcrita → devolve a atual sem mudar. Enviada ou outro tipo → 400.
+           * 1.37: em áudio, `opcoes.confianca` (do provedor de STT, 0–1) e `opcoes.duracaoSegundos` (> 0) ajudam o núcleo a
+           * calcular a confiança, devolvida com o nível; sem eles, o núcleo calcula só pelo texto.
            */
-          transcrever: (id: number, transcricao: string) =>
-            escrever<MensagemTranscrita>("PUT", `/mensagens/${id}/transcricao`, { transcricao })
+          transcrever: (id: number, transcricao: string, opcoes: OpcoesTranscricao = {}) =>
+            escrever<MensagemTranscrita>("PUT", `/mensagens/${id}/transcricao`, {
+              transcricao,
+              ...(opcoes.confianca !== undefined ? { confianca: opcoes.confianca } : {}),
+              ...(opcoes.duracaoSegundos !== undefined ? { duracaoSegundos: opcoes.duracaoSegundos } : {})
+            })
         },
         /**
          * 1.26: API pública de um app interno pelo gateway /plataforma/apps/<slug>/v<versao>/<caminho>, com o mesmo

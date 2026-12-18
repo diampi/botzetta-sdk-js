@@ -83,10 +83,28 @@ export interface CredencialMetaWhatsapp {
   versao: string;
 }
 
+/**
+ * 1.37: nível da confiança de uma transcrição de áudio, calculado pelo núcleo: alta ≥ 0,80, media 0,50–0,79,
+ * baixa < 0,50. Use o nível devolvido; não recalcule com limites próprios.
+ */
+export type NivelTranscricao = "alta" | "media" | "baixa";
+
+/** 1.37: o que o app sabe do STT, para o núcleo calcular a confiança do áudio. Ignorado em imagem e documento. */
+export interface OpcoesTranscricao {
+  /** Confiança do provedor de STT, de 0 a 1 (ex.: derivada dos logprobs). */
+  confianca?: number;
+  /** Duração do áudio em segundos, maior que 0. */
+  duracaoSegundos?: number;
+}
+
 /** 1.26, tickets:escrever: resultado de `mensagens.transcrever` (a transcrição gravada, ou a que já existia). */
 export interface MensagemTranscrita {
   id: number;
   transcricao: string;
+  /** 1.37: confiança 0–1 calculada pelo núcleo (só áudio; imagem/documento → null). Já transcrita → a gravada. */
+  confianca: number | null;
+  /** 1.37: nível da confiança; null quando não há confiança. */
+  nivel: NivelTranscricao | null;
 }
 
 /** 1.27: recurso do plano que libera o app chamador (`GET /plano/recurso`, sem escopo). */

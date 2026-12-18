@@ -229,6 +229,9 @@ Estágios de pipeline trazem `referencia` (slug estável). `integracoes.listar()
 
 ```ts
 await e.mensagens.transcrever(mensagemId, "texto do áudio"); // tickets:escrever; só recebida de áudio/imagem/documento; nunca sobrescreve
+// 1.37: em áudio, mande o que o STT sabe; o núcleo calcula a confiança e devolve o nível
+const { confianca, nivel } = await e.mensagens.transcrever(mensagemId, texto, { confianca: 0.87, duracaoSegundos: 4.2 });
+if (nivel === "baixa") { /* peça ao cliente para repetir ou escrever */ }
 const ag = await e.apps.chamar("agendamentos", 1, "POST", "agendamentos", { corpo, idempotencyKey }); // gateway /plataforma/apps, escopo do app
 ```
 

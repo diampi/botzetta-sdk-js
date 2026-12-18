@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.3.0
+
+### Minor Changes
+
+- API 1.37 (qualidade da transcrição de áudio): `mensagens.transcrever(id, transcricao, opcoes?)` aceita `{ confianca?, duracaoSegundos? }` (o que o app sabe do STT: confiança do provedor, 0 a 1, e duração do áudio, maior que 0). O núcleo calcula a confiança final do áudio e devolve `confianca` e `nivel` (`"alta" | "media" | "baixa"`, tipo `NivelTranscricao`) em `MensagemTranscrita`; imagem e documento → `null`. Sem as opções, o núcleo calcula só pelo texto. `Mensagem` (histórico) ganha `transcricaoConfianca` e `transcricaoNivel`. Tipo novo `OpcoesTranscricao`.
+
 ## 2.2.0
 
 ### Minor Changes

@@ -517,6 +517,8 @@ export interface Mensagem {
   tipo: string;
   texto: string | null;
   transcricao: string | null;
+  transcricaoConfianca: number | null; // 1.37: 0–1, só áudio do cliente; null = sem indicador
+  transcricaoNivel: import("./tiposAtendimento").NivelTranscricao | null; // 1.37: alta ≥ 0,80 · media 0,50–0,79 · baixa < 0,50
   midiaId: number | null;
   ack: number | null;
   interna: boolean;

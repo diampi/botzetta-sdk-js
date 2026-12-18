@@ -519,6 +519,21 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().caminho).toBe("/whatsapps/5/credenciais-meta");
   });
 
+  it("1.37: transcrever manda confiança e duração e devolve confiança e nível", async () => {
+    nucleo.quando("PUT", "/mensagens/:id/transcricao", req => ({
+      id: Number(req.params.id),
+      transcricao: (req.corpo as { transcricao: string }).transcricao,
+      confianca: 0.42,
+      nivel: "baixa"
+    }));
+    const e = cliente().empresa(3);
+    const r = await e.mensagens.transcrever(12, "olá", { confianca: 0.9, duracaoSegundos: 2.5 });
+    expect(r).toEqual({ id: 12, transcricao: "olá", confianca: 0.42, nivel: "baixa" });
+    expect(ultima().corpo).toEqual({ transcricao: "olá", confianca: 0.9, duracaoSegundos: 2.5 });
+    await e.mensagens.transcrever(12, "olá", { confianca: 0 });
+    expect(ultima().corpo).toEqual({ transcricao: "olá", confianca: 0 });
+  });
+
   it("2.0 (API 1.32): sem templates no núcleo — nem recurso, nem escopo", () => {
     const e = cliente().empresa(3) as unknown as Record<string, unknown>;
     expect(e.templates).toBeUndefined();
@@ -533,6 +548,8 @@ describe("criarCliente: API 1.6", () => {
     const e = cliente().empresa(3);
     expect(await e.mensagens.transcrever(12, "olá")).toEqual({ id: 12, transcricao: "olá" });
     expect(ultima().metodo).toBe("PUT");
+    // 1.26/1.36: sem opções, o corpo continua só com a transcrição.
+    expect(ultima().corpo).toEqual({ transcricao: "olá" });
     const ag = await e.apps.chamar<{ id: number }>("agendamentos", 1, "POST", "agendamentos", { corpo: { nome: "x" }, idempotencyKey: "ag1" });
     expect(ag.id).toBe(9);
     expect(ultima().caminho).toBe("/plataforma/apps/agendamentos/v1/agendamentos");
