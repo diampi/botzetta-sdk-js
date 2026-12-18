@@ -282,7 +282,7 @@ describe("eventos", () => {
   });
 });
 
-describe("sobreposicao (diampi/botzetta-sdk#120)", () => {
+describe("sobreposicao", () => {
   const pedidosSobreposicao = () => enviados.filter(e => e.msg.tipo === "pedido" && e.msg.dados.metodo === "sobreposicao").map(e => e.msg.dados.args);
   const tick = () => new Promise(r => setTimeout(r, 0));
   const overlay = (estado: "open" | "closed") => {
