@@ -19,15 +19,23 @@ export type MetodoFrame =
   | "fechar"
   | "abrirDialogo"
   | "abrirFichaPessoa"
-  | "iniciarConversa";
+  | "iniciarConversa"
+  | "sobreposicao";
 
 /**
  * Recursos opcionais do host (ver `ClienteFrame.suporta`).
  * - "dialogo": aceita `abrirDialogo`.
  * - "ficha-pessoa": aceita `abrirFichaPessoa`. Só vem quando o usuário pode ver pessoas.
  * - "nova-conversa": aceita `iniciarConversa`.
+ * - "sobreposicao": aceita `sobreposicao` (escurecer a página do host com um modal aberto). Só na tela inteira.
  */
-export type RecursoFrame = "dialogo" | "ficha-pessoa" | "nova-conversa";
+export type RecursoFrame = "dialogo" | "ficha-pessoa" | "nova-conversa" | "sobreposicao";
+
+/**
+ * Atributo que marca o overlay de um modal (o `@diampi/botzetta-ui` já põe em Dialog, AlertDialog, Sheet e Drawer).
+ * `observarSobreposicoes` conta os elementos com ele e `data-state="open"`.
+ */
+export const ATRIBUTO_SOBREPOSICAO = "data-botzetta-sobreposicao";
 
 export type CodigoErroFrame =
   | "ERR_FRAME_PARAMETRO"

@@ -1,4 +1,5 @@
 import {
+  ATRIBUTO_SOBREPOSICAO,
   ErroFrame,
   PROTOCOLO,
   ehEnvelope,
@@ -56,6 +57,14 @@ export interface ResultadoDialogo {
   mudou: boolean;
 }
 
+export interface OpcoesSobreposicoes {
+  /**
+   * Fecha o modal do topo quando o usuário clica no escuro do host ou aperta Esc nele. Padrão: um `keydown` Escape
+   * no elemento com foco, que fecha os modais Radix (os do `@diampi/botzetta-ui`).
+   */
+  aoFechar?(): void;
+}
+
 export interface ResultadoConversa {
   /** `true`: o atendimento foi aberto e o host está indo para ele. `false`: o usuário desistiu. */
   iniciada: boolean;
@@ -100,6 +109,20 @@ export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
    * iniciar o atendimento, o host vai para ele. Só em app interno da Botzetta; sem suporte, rejeita como acima.
    */
   iniciarConversa(opcoes: { telefone: string }): Promise<ResultadoConversa>;
+  /**
+   * Avisa o host que um modal da página abriu (`true`) ou fechou (`false`): na tela inteira, o host escurece a parte
+   * dele (menu, cabeçalho) junto, como um overlay só. Sem suporte do host (`suporta("sobreposicao")`), não faz nada.
+   * Prefira `observarSobreposicoes`, que chama este método sozinho.
+   */
+  avisarSobreposicao(ativa: boolean): Promise<void>;
+  /**
+   * Observa os overlays de modal da página (atributo `data-botzetta-sobreposicao` com `data-state="open"`, que o
+   * `@diampi/botzetta-ui` já põe) e avisa o host quando o primeiro abre e o último fecha. Também fecha o modal do
+   * topo quando o usuário clica no escuro do host. Devolve a função que desliga. Sem suporte do host, não faz nada.
+   */
+  observarSobreposicoes(opcoes?: OpcoesSobreposicoes): () => void;
+  /** O usuário clicou no escuro do host ou apertou Esc nele: feche o modal do topo. */
+  aoFecharSobreposicao(fn: () => void): () => void;
   aoMudarTema(fn: (tema: Tema) => void): () => void;
   aoRenovarToken(fn: (token: string) => void): () => void;
   /** Remove o listener de mensagens (pedidos pendentes são rejeitados). */
@@ -109,6 +132,8 @@ export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
 const TIMEOUT_HANDSHAKE_MS = 10_000;
 const TIMEOUT_PEDIDO_MS = 30_000;
 const MARGEM_TOKEN_MS = 30_000;
+/** Depois do fechar pedido pelo host, se ainda houver modal aberto (outro por baixo), confirma ao host. */
+const CONFERIR_FECHAR_MS = 300;
 
 function normalizarOrigens(origens: unknown): Set<string> {
   if (!Array.isArray(origens) || !origens.length)
@@ -154,6 +179,8 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
   const pendentes = new Map<string, { resolver(v: unknown): void; rejeitar(e: Error): void; timer?: ReturnType<typeof setTimeout> }>();
   const ouvintesTema = new Set<(t: Tema) => void>();
   const ouvintesToken = new Set<(t: string) => void>();
+  const ouvintesSobreposicao = new Set<() => void>();
+  const observadores = new Set<() => void>();
 
   return new Promise<ClienteFrame<E>>((resolver, rejeitar) => {
     const timerHandshake = setTimeout(() => {
@@ -170,6 +197,7 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
       encerrado = true;
       janela.removeEventListener("message", aoReceber);
       janela.removeEventListener("keydown", aoTeclar);
+      for (const desligar of [...observadores]) desligar();
       for (const [, p] of pendentes) {
         if (p.timer) clearTimeout(p.timer);
         p.rejeitar(new ErroFrame("ERR_FRAME_ENCERRADO", "cliente encerrado"));
@@ -235,6 +263,60 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
       abrirDialogo: o => pedirDialogo("dialogo", "abrirDialogo", o),
       abrirFichaPessoa: id => pedirDialogo("ficha-pessoa", "abrirFichaPessoa", { id }),
       iniciarConversa: o => pedirDialogo("nova-conversa", "iniciarConversa", { telefone: o.telefone }),
+      async avisarSobreposicao(ativa) {
+        if (!cliente.suporta("sobreposicao")) return;
+        await pedir("sobreposicao", { ativa: !!ativa });
+      },
+      observarSobreposicoes(o = {}) {
+        if (!cliente.suporta("sobreposicao") || encerrado) return () => undefined;
+        const doc = janela.document;
+        let ativa = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const abertas = () => doc.querySelectorAll(`[${ATRIBUTO_SOBREPOSICAO}][data-state="open"]`).length;
+        const avisar = (v: boolean) => void cliente.avisarSobreposicao(v).catch(() => undefined); // cosmético
+        const atualizar = () => {
+          const agora = abertas() > 0;
+          if (agora === ativa) return;
+          ativa = agora;
+          avisar(agora);
+        };
+        const fecharPadrao = () => {
+          const alvo = (doc.activeElement as HTMLElement | null) ?? doc.body;
+          const Teclado = (janela as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent;
+          alvo.dispatchEvent(new Teclado("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+        };
+        const sair = cliente.aoFecharSobreposicao(() => {
+          (o.aoFechar ?? fecharPadrao)();
+          clearTimeout(timer);
+          // Outro modal por baixo (ou o app não fechou): "ainda aberto", para o host não limpar sozinho.
+          timer = setTimeout(() => {
+            atualizar();
+            if (ativa) avisar(true);
+          }, CONFERIR_FECHAR_MS);
+        });
+        const observador = new (janela as unknown as { MutationObserver: typeof MutationObserver }).MutationObserver(atualizar);
+        observador.observe(doc.documentElement, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeFilter: ["data-state", ATRIBUTO_SOBREPOSICAO]
+        });
+        atualizar();
+        const desligar = () => {
+          if (!observadores.delete(desligar)) return;
+          observador.disconnect();
+          clearTimeout(timer);
+          sair();
+          if (ativa && !encerrado) avisar(false);
+          ativa = false;
+        };
+        observadores.add(desligar);
+        return desligar;
+      },
+      aoFecharSobreposicao(fn) {
+        ouvintesSobreposicao.add(fn);
+        return () => ouvintesSobreposicao.delete(fn);
+      },
       aoMudarTema(fn) {
         ouvintesTema.add(fn);
         return () => ouvintesTema.delete(fn);
@@ -294,6 +376,8 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
           ouvintesTema.forEach(fn => fn(ev.valor as Tema));
         } else if (ev?.nome === "token") {
           atualizarToken(ev.valor);
+        } else if (ev?.nome === "sobreposicao-fechar") {
+          ouvintesSobreposicao.forEach(fn => fn());
         }
       }
     }

@@ -57,11 +57,30 @@ try {
 | `abrirDialogo({ caminho, titulo, tamanho? })` | Abre uma página do app num diálogo acima do host; resolve `{ mudou }` ao fechar. Só no card de `pessoa.ficha` (apps internos) |
 | `abrirFichaPessoa(id)` | Abre a ficha da pessoa num diálogo do host; resolve `{ mudou }` ao fechar (só em tela inteira de apps internos) |
 | `iniciarConversa({ telefone })` | Abre o diálogo "Nova conversa" do host; resolve `{ iniciada }` (só apps internos) |
-| `suporta(recurso)` | Se o host oferece a esta página `abrirDialogo` (`"dialogo"`), `abrirFichaPessoa` (`"ficha-pessoa"`) ou `iniciarConversa` (`"nova-conversa"`) |
+| `observarSobreposicoes({ aoFechar? })` | Na tela inteira, escurece a página do host junto com os modais da sua página (veja "Modais" abaixo). Devolve a função que desliga |
+| `avisarSobreposicao(ativa)` | Avisa à mão que um modal abriu (`true`) ou fechou (`false`). Sem suporte do host, não faz nada |
+| `aoFecharSobreposicao(fn)` | O usuário clicou no escuro do host ou apertou Esc nele: feche o modal do topo |
+| `suporta(recurso)` | Se o host oferece a esta página `abrirDialogo` (`"dialogo"`), `abrirFichaPessoa` (`"ficha-pessoa"`), `iniciarConversa` (`"nova-conversa"`) ou o escurecimento (`"sobreposicao"`) |
 | `aoMudarTema(fn)` / `aoRenovarToken(fn)` | Ouvintes; devolvem a função que cancela |
 | `encerrar()` | Remove o listener de mensagens |
 
 Erros chegam como `ErroFrame`, com `codigo` (`ERR_FRAME_TIMEOUT`, `ERR_FRAME_PARAMETRO`, `ERR_FRAME_FORA_DO_HOST`…).
+
+## Modais
+
+O iframe não desenha fora da própria caixa. Por isso, sozinho, o escuro de um modal da página fica só na área do app, e o menu do Botzetta continua claro. Chame `observarSobreposicoes()` uma vez, logo depois do `iniciarFrame`:
+
+```ts
+const botzetta = await iniciarFrame({ origensHost });
+botzetta.observarSobreposicoes();
+```
+
+- O cliente conta os overlays de modal abertos, que são os elementos com o atributo `data-botzetta-sobreposicao` (`ATRIBUTO_SOBREPOSICAO`) e `data-state="open"`.
+- Com o primeiro aberto, o host escurece a parte dele (`bg-black/80`). Quando o último fecha, o escuro sai.
+- Os componentes `Dialog`, `AlertDialog`, `Sheet` e `Drawer` do `@diampi/botzetta-ui` já trazem o atributo. Com outra biblioteca, ponha o atributo no overlay do seu modal ou use `avisarSobreposicao(ativa)`.
+- Clique no escuro do host ou Esc nele dispara um `keydown` Escape no elemento com foco, que fecha os modais Radix. Para outro comportamento, passe `aoFechar`.
+- Só vale na tela inteira; em extensões não faz nada.
+- Se a página recarregar ou não responder em 3 s, o host limpa o escuro sozinho.
 
 ## Tema
 

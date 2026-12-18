@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ErroFrame, iniciarFrame, PROTOCOLO, type ContextoFrame, type ExtensaoDoFrame } from "../src";
+import { ATRIBUTO_SOBREPOSICAO, ErroFrame, iniciarFrame, PROTOCOLO, type ContextoFrame, type ExtensaoDoFrame } from "../src";
 
 const HOST = "https://app.botzetta.com.br";
 
@@ -279,5 +279,113 @@ describe("eventos", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(temas).toEqual(["escuro"]);
     expect(cliente.obterContexto().tema).toBe("claro");
+  });
+});
+
+describe("sobreposicao (diampi/botzetta-sdk#120)", () => {
+  const pedidosSobreposicao = () => enviados.filter(e => e.msg.tipo === "pedido" && e.msg.dados.metodo === "sobreposicao").map(e => e.msg.dados.args);
+  const tick = () => new Promise(r => setTimeout(r, 0));
+  const overlay = (estado: "open" | "closed") => {
+    const el = document.createElement("div");
+    el.setAttribute(ATRIBUTO_SOBREPOSICAO, "");
+    el.setAttribute("data-state", estado);
+    document.body.appendChild(el);
+    return el;
+  };
+
+  it("sem o recurso, avisarSobreposicao e observarSobreposicoes não enviam nada", async () => {
+    const cliente = await conectar();
+    await cliente.avisarSobreposicao(true);
+    const desligar = cliente.observarSobreposicoes();
+    overlay("open");
+    await tick();
+    desligar();
+    expect(pedidosSobreposicao()).toEqual([]);
+  });
+
+  it("avisarSobreposicao vira pedido { ativa }", async () => {
+    const cliente = await conectar(contexto({ recursos: ["sobreposicao"] }));
+    const p = cliente.avisarSobreposicao(true);
+    const msg = responder({ ok: true });
+    expect(msg.dados).toEqual({ metodo: "sobreposicao", args: { ativa: true } });
+    await p;
+  });
+
+  it("observa os overlays: avisa só no primeiro que abre e no último que fecha", async () => {
+    const cliente = await conectar(contexto({ recursos: ["sobreposicao"] }));
+    const desligar = cliente.observarSobreposicoes();
+    const a = overlay("open");
+    await tick();
+    const b = overlay("open");
+    await tick();
+    a.setAttribute("data-state", "closed");
+    await tick();
+    expect(pedidosSobreposicao()).toEqual([{ ativa: true }]);
+    b.remove();
+    a.remove();
+    await tick();
+    expect(pedidosSobreposicao()).toEqual([{ ativa: true }, { ativa: false }]);
+    // overlay sem o atributo não conta
+    const outro = document.createElement("div");
+    outro.setAttribute("data-state", "open");
+    document.body.appendChild(outro);
+    await tick();
+    expect(pedidosSobreposicao()).toHaveLength(2);
+    desligar();
+  });
+
+  it("desligar com modal aberto avisa ativa: false", async () => {
+    const cliente = await conectar(contexto({ recursos: ["sobreposicao"] }));
+    const desligar = cliente.observarSobreposicoes();
+    overlay("open");
+    await tick();
+    desligar();
+    expect(pedidosSobreposicao()).toEqual([{ ativa: true }, { ativa: false }]);
+  });
+
+  it("evento sobreposicao-fechar: Esc no elemento com foco; com outro modal por baixo, confirma ativa: true", async () => {
+    const cliente = await conectar(contexto({ recursos: ["sobreposicao"] }));
+    const desligar = cliente.observarSobreposicoes();
+    const baixo = overlay("open");
+    const topo = overlay("open");
+    await tick();
+    const teclas: string[] = [];
+    document.addEventListener("keydown", e => {
+      teclas.push(e.key);
+      topo.setAttribute("data-state", "closed"); // simula o Radix fechando o modal do topo
+    }, { once: true });
+    chegar(envelope("evento", { nome: "sobreposicao-fechar" }));
+    expect(teclas).toEqual(["Escape"]);
+    await new Promise(r => setTimeout(r, 350));
+    expect(pedidosSobreposicao()).toEqual([{ ativa: true }, { ativa: true }]);
+    baixo.remove();
+    await tick();
+    expect(pedidosSobreposicao().at(-1)).toEqual({ ativa: false });
+    desligar();
+  });
+
+  it("aoFechar próprio substitui o Esc; aoFecharSobreposicao recebe o evento cru", async () => {
+    const cliente = await conectar(contexto({ recursos: ["sobreposicao"] }));
+    const aoFechar = vi.fn();
+    const cru = vi.fn();
+    const desligar = cliente.observarSobreposicoes({ aoFechar });
+    cliente.aoFecharSobreposicao(cru);
+    const teclas = vi.fn();
+    document.addEventListener("keydown", teclas);
+    chegar(envelope("evento", { nome: "sobreposicao-fechar" }));
+    expect(aoFechar).toHaveBeenCalledTimes(1);
+    expect(cru).toHaveBeenCalledTimes(1);
+    expect(teclas).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", teclas);
+    desligar();
+  });
+
+  it("encerrar desliga os observadores", async () => {
+    const cliente = await conectar(contexto({ recursos: ["sobreposicao"] }));
+    cliente.observarSobreposicoes();
+    cliente.encerrar();
+    overlay("open");
+    await tick();
+    expect(pedidosSobreposicao()).toEqual([]);
   });
 });
