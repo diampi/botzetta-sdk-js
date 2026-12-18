@@ -32,7 +32,7 @@ export type MetodoFrame =
 export type RecursoFrame = "dialogo" | "ficha-pessoa" | "nova-conversa" | "sobreposicao";
 
 /**
- * Atributo que marca o overlay de um modal (o `@diampi/botzetta-ui` já põe em Dialog, AlertDialog, Sheet e Drawer).
+ * Atributo que marca o overlay de um modal (ponha no overlay do seu modal; os componentes do Botzetta já põem).
  * `observarSobreposicoes` conta os elementos com ele e `data-state="open"`.
  */
 export const ATRIBUTO_SOBREPOSICAO = "data-botzetta-sobreposicao";

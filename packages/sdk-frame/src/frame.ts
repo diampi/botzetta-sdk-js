@@ -60,7 +60,7 @@ export interface ResultadoDialogo {
 export interface OpcoesSobreposicoes {
   /**
    * Fecha o modal do topo quando o usuário clica no escuro do host ou aperta Esc nele. Padrão: um `keydown` Escape
-   * no elemento com foco, que fecha os modais Radix (os do `@diampi/botzetta-ui`).
+   * no elemento com foco, que fecha os modais Radix (e shadcn/ui).
    */
   aoFechar?(): void;
 }
@@ -117,7 +117,7 @@ export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
   avisarSobreposicao(ativa: boolean): Promise<void>;
   /**
    * Observa os overlays de modal da página (atributo `data-botzetta-sobreposicao` com `data-state="open"`, que o
-   * `@diampi/botzetta-ui` já põe) e avisa o host quando o primeiro abre e o último fecha. Também fecha o modal do
+   * os componentes de modal do Botzetta já põem) e avisa o host quando o primeiro abre e o último fecha. Também fecha o modal do
    * topo quando o usuário clica no escuro do host. Devolve a função que desliga. Sem suporte do host, não faz nada.
    */
   observarSobreposicoes(opcoes?: OpcoesSobreposicoes): () => void;

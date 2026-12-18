@@ -77,7 +77,7 @@ botzetta.observarSobreposicoes();
 
 - O cliente conta os overlays de modal abertos, que são os elementos com o atributo `data-botzetta-sobreposicao` (`ATRIBUTO_SOBREPOSICAO`) e `data-state="open"`.
 - Com o primeiro aberto, o host escurece a parte dele (`bg-black/80`). Quando o último fecha, o escuro sai.
-- Os componentes `Dialog`, `AlertDialog`, `Sheet` e `Drawer` do `@diampi/botzetta-ui` já trazem o atributo. Com outra biblioteca, ponha o atributo no overlay do seu modal ou use `avisarSobreposicao(ativa)`.
+- Ponha o atributo no overlay do seu modal: os componentes Radix (e shadcn/ui) já mantêm o `data-state`. Sem o atributo, use `avisarSobreposicao(ativa)`.
 - Clique no escuro do host ou Esc nele dispara um `keydown` Escape no elemento com foco, que fecha os modais Radix. Para outro comportamento, passe `aoFechar`.
 - Só vale na tela inteira; em extensões não faz nada.
 - Se a página recarregar ou não responder em 3 s, o host limpa o escuro sozinho.
