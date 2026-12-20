@@ -28,6 +28,10 @@ export interface CampoPersonalizado {
 
 /** 1.20: filtro de `camposPersonalizados.listar` e `camposPersonalizados.grupos.listar`. */
 export interface ListarCamposPersonalizadosParams {
+  /**
+   * `"oportunidade"` é obsoleto desde a API 1.38: ainda é aceito, mas os campos da oportunidade são do app CRM
+   * e o valor sai na `/v2`. Use `"pessoa"`.
+   */
   entidade: "pessoa" | "oportunidade";
   /** true (padrão): só os ativos; false: só os inativos. */
   ativo?: boolean;
