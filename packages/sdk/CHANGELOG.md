@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.6.1
+
+### Patch Changes
+
+- c14fe55: Rótulo do escopo `midias:escrever` no catálogo passa a dizer que ele também copia mídias e gera links temporários que abrem o arquivo sem login (API 1.42).
+
 ## 2.6.0
 
 ### Minor Changes
