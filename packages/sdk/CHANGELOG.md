@@ -1,5 +1,15 @@
 # @botzetta/sdk
 
+## 2.4.0
+
+### Minor Changes
+
+- API 1.40: a mídia ganha `origem` (quem subiu, já na API 1.39), `entidade` (`{ dono, tipo, id } | null`) e `criadoEm`. `midias.enviar` aceita `entidade: { tipo, id }` para prender a mídia a uma entidade sua já no envio (o dono é sempre a credencial) e o novo `midias.definirEntidade(id, entidade | null)` prende ou solta depois. Mídia presa a outro dono responde 409 `ERR_MIDIA_DE_OUTRO_DONO`. O `entidadeId` solto fica obsoleto.
+
+### Patch Changes
+
+- 2193c5a: `camposPersonalizados.listar` e `camposPersonalizados.grupos.listar`: documenta que `entidade: "oportunidade"` é obsoleto desde a API 1.38 (ainda aceito; sai na `/v2`). Sem mudança de tipo.
+
 ## 2.3.0
 
 ### Minor Changes

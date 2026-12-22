@@ -6,7 +6,7 @@ import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
   Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
   CriarDocumentoPessoa, CriarEnderecoPessoa, CriarOportunidade, CriarPessoa, DadosContatoPessoa, DadosDocumentoPessoa,
-  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EnviarMidia, Fila,
+  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EntidadeMidiaPropria, EnviarMidia, Fila,
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
@@ -404,9 +404,18 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             const form = new FormData();
             const blob = a.conteudo instanceof Blob ? a.conteudo : new Blob([a.conteudo as Uint8Array<ArrayBuffer>], { type: a.tipoMime });
             form.append("arquivo", blob, a.nome);
-            if (a.entidadeId) form.append("entidadeId", String(a.entidadeId));
+            if (a.entidade) {
+              form.append("entidade", a.entidade.tipo);
+              form.append("entidadeId", String(a.entidade.id));
+            } else if (a.entidadeId) form.append("entidadeId", String(a.entidadeId));
             return chamar<Midia>("POST", "/midias", c, { formulario: form, repetivel: false });
           },
+          /**
+           * (API 1.40) Prende a mídia a uma entidade sua ou a solta (`null`). Só mídia livre ou já sua;
+           * presa a outro dono → 409 `ERR_MIDIA_DE_OUTRO_DONO` (reaproveitar = cópia).
+           */
+          definirEntidade: (id: number, entidade: EntidadeMidiaPropria | null) =>
+            escrever<Midia>("PUT", `/midias/${id}/entidade`, { entidade }),
           excluir: (id: number) => chamar<void>("DELETE", `/midias/${id}`, c, { repetivel: true })
         },
         realtime: {
