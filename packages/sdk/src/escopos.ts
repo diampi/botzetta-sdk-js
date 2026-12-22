@@ -47,7 +47,7 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "usuarios:ler": { rotulo: "Ver nome e perfil dos usuários", risco: "baixo" },
   "mensagens:enviar": { rotulo: "Enviar mensagens de WhatsApp em nome da empresa", risco: "alto" },
   "midias:ler": { rotulo: "Ver arquivos e mídias", risco: "medio" },
-  "midias:escrever": { rotulo: "Enviar e apagar arquivos e mídias do app", risco: "medio" },
+  "midias:escrever": { rotulo: "Enviar, copiar e apagar arquivos e mídias, e gerar links temporários que abrem o arquivo sem login", risco: "medio" },
   "realtime:emitir": { rotulo: "Atualizar as telas em tempo real", risco: "baixo" },
   "notificacoes:enviar": { rotulo: "Enviar notificações aos usuários", risco: "baixo" },
   "pessoas:escrever": { rotulo: "Criar e editar pessoas, tags, campos personalizados, canais vinculados, a recusa de mensagens e os catálogos de tipos de pessoa, tags e campos personalizados", risco: "medio" },
