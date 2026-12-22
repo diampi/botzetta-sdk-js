@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.5.0
+
+### Minor Changes
+
+- `midias.listar(filtros?)` (API 1.41): sem `origem` lista as mídias das mensagens de conversa, como antes; com `origem` `nucleo`, `app`, `chave` ou `todas` lista qualquer mídia da empresa, com filtros por entidade (`entidadeDono`, `entidade`, `entidadeId`), `tipo`, período (`criadoDe`/`criadoAte`) e `busca` pelo nome. Tipos novos: `FiltrosMidias`, `MidiaListada`, `OrigemListagemMidia` e `TipoMidiaFiltro`.
+
 ## 2.4.0
 
 ### Minor Changes

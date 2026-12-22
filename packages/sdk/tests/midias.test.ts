@@ -1,4 +1,4 @@
-// API 1.40: origem e entidade na mídia (prender no envio, definirEntidade para prender/soltar).
+// API 1.40: origem e entidade na mídia (prender no envio, definirEntidade para prender/soltar); 1.41: listar.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { criarCliente, type ArmazenamentoTokens, type Midia } from "../src";
 import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
@@ -74,5 +74,53 @@ describe("API 1.40: mídias", () => {
       status: 409,
       codigo: "ERR_MIDIA_DE_OUTRO_DONO"
     });
+  });
+});
+
+describe("API 1.41: midias.listar", () => {
+  const listada = { ...midia, ticketId: null, mensagemId: null, doCliente: null };
+
+  it("sem filtros chama GET /midias sem consulta (origem conversa, como antes)", async () => {
+    nucleo.quando("GET", "/midias", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    const r = await empresa().midias.listar();
+    expect([ultima().metodo, ultima().caminho]).toEqual(["GET", "/midias"]);
+    expect(ultima().consulta).toEqual({});
+    expect(r.total).toBe(0);
+  });
+
+  it("manda os filtros do modo mídia e devolve os itens com os campos de conversa nulos", async () => {
+    nucleo.quando("GET", "/midias", () => ({ dados: [listada], pagina: 2, porPagina: 10, total: 11 }));
+    const r = await empresa().midias.listar({
+      origem: "todas",
+      entidadeDono: "meuapp",
+      entidade: "agendamento",
+      entidadeId: 7,
+      tipo: "imagem",
+      criadoDe: "2026-12-01",
+      criadoAte: "2026-12-22",
+      busca: "foto",
+      pagina: 2,
+      porPagina: 10
+    });
+    expect(ultima().consulta).toEqual({
+      origem: "todas",
+      entidadeDono: "meuapp",
+      entidade: "agendamento",
+      entidadeId: "7",
+      tipo: "imagem",
+      criadoDe: "2026-12-01",
+      criadoAte: "2026-12-22",
+      busca: "foto",
+      pagina: "2",
+      porPagina: "10"
+    });
+    expect(r.dados[0]).toMatchObject({ id: 5, ticketId: null, mensagemId: null, doCliente: null });
+    expect(r.total).toBe(11);
+  });
+
+  it("conversa: ticketId e pessoaId vão na consulta", async () => {
+    nucleo.quando("GET", "/midias", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    await empresa().midias.listar({ ticketId: 4, pessoaId: 8 });
+    expect(ultima().consulta).toEqual({ ticketId: "4", pessoaId: "8" });
   });
 });

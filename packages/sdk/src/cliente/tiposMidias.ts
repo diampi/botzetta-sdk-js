@@ -1,4 +1,4 @@
-// Mídias do núcleo (API 1.39 origem, 1.40 entidade). Parte de tipos.ts.
+// Mídias do núcleo (API 1.39 origem, 1.40 entidade, 1.41 listagem). Parte de tipos.ts.
 
 /**
  * Mídia do núcleo. `id` é a referência oficial (envio, exclusão, LGPD, checagem de empresa).
@@ -57,4 +57,54 @@ export interface EnviarMidia {
   entidade?: EntidadeMidiaPropria;
   /** @deprecated Sem `entidade`, o id solto não prende a mídia a nada. Use `entidade`. */
   entidadeId?: number;
+}
+
+/**
+ * (API 1.41) Origem na listagem: `conversa` (padrão, mídias das mensagens) ou `nucleo`, `app`, `chave` e
+ * `todas` (qualquer mídia da empresa).
+ */
+export type OrigemListagemMidia = "conversa" | "nucleo" | "app" | "chave" | "todas";
+
+/** (API 1.29) Tipo de arquivo nos filtros: `documento` é tudo que não é imagem, vídeo nem áudio. */
+export type TipoMidiaFiltro = "imagem" | "video" | "audio" | "documento";
+
+/**
+ * Filtros de `midias.listar`. Sem `origem` (ou com `conversa`) valem `ticketId` e `pessoaId`; com as outras
+ * origens valem `entidadeDono`, `entidade` (exige `entidadeDono`) e `entidadeId` (exige `entidade`). Filtro fora
+ * do modo → 400. `tipo`, `criadoDe`/`criadoAte` e `busca` valem nos dois.
+ */
+export interface FiltrosMidias {
+  /** (API 1.41) Padrão `conversa`. */
+  origem?: OrigemListagemMidia;
+  /** Só com origem `conversa`. */
+  ticketId?: number;
+  /** Só com origem `conversa`: tickets da pessoa, direto ou pelo contato. */
+  pessoaId?: number;
+  /** (API 1.41) `"nucleo"`, slug do app ou `"chave:<id>"`. Não vale com origem `conversa`. */
+  entidadeDono?: string;
+  /** (API 1.41) Tipo da entidade (do núcleo: `ticket`, `contato`, `usuario`, `respostaRapida`, `anuncio`, `conexao`). */
+  entidade?: string;
+  /** (API 1.41) Id da entidade. */
+  entidadeId?: number;
+  tipo?: TipoMidiaFiltro;
+  /** (API 1.41) `AAAA-MM-DD`, inclusivo (fuso -03:00). Conversa: data da mensagem; outras origens: da mídia. */
+  criadoDe?: string;
+  /** (API 1.41) `AAAA-MM-DD`, inclusivo (fuso -03:00). */
+  criadoAte?: string;
+  /** (API 1.41) Parte do nome do arquivo, sem diferenciar maiúsculas. */
+  busca?: string;
+  pagina?: number;
+  /** Máximo 200 (padrão 50). */
+  porPagina?: number;
+}
+
+/**
+ * Item de `midias.listar`: a mídia + de onde veio na conversa. Na conversa os três campos sempre vêm; fora dela
+ * (API 1.41) são `null`. `criadoEm` é a data da mensagem na origem `conversa` e a da mídia nas outras.
+ */
+export interface MidiaListada extends Midia {
+  ticketId: number | null;
+  mensagemId: number | null;
+  /** `true` quando o cliente mandou; `false` quando a empresa enviou. */
+  doCliente: boolean | null;
 }

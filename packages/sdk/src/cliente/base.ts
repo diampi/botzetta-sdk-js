@@ -6,9 +6,9 @@ import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
   Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
   CriarDocumentoPessoa, CriarEnderecoPessoa, CriarOportunidade, CriarPessoa, DadosContatoPessoa, DadosDocumentoPessoa,
-  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EntidadeMidiaPropria, EnviarMidia, Fila,
+  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EntidadeMidiaPropria, EnviarMidia, Fila, FiltrosMidias,
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
-  ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, NotaTicket, Notificacao, Oportunidade,
+  ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, MidiaListada, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
   TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, TagResolvida, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
   BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
@@ -399,6 +399,25 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             criar<EventoAppPublicado>("/eventos", { ...dados, evento }, o)
         },
         midias: {
+          /**
+           * midias:ler. Sem `origem`: mídias das mensagens de conversa, mais recentes primeiro. (API 1.41) Com
+           * `origem` `nucleo`, `app`, `chave` ou `todas`: qualquer mídia da empresa, por data de gravação.
+           */
+          listar: (f: FiltrosMidias = {}) =>
+            get<Paginado<MidiaListada>>("/midias", {
+              origem: f.origem,
+              ticketId: f.ticketId,
+              pessoaId: f.pessoaId,
+              entidadeDono: f.entidadeDono,
+              entidade: f.entidade,
+              entidadeId: f.entidadeId,
+              tipo: f.tipo,
+              criadoDe: f.criadoDe,
+              criadoAte: f.criadoAte,
+              busca: f.busca,
+              pagina: f.pagina,
+              porPagina: f.porPagina
+            }),
           obter: (id: number) => get<Midia>(`/midias/${id}`),
           enviar: (a: EnviarMidia) => {
             const form = new FormData();
