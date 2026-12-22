@@ -32,6 +32,7 @@ const RAIZ_EXPORTS = [
   "TYP_ASSINATURA_WEBHOOK",
   "camposAssertion",
   "contextoAppResponsavel",
+  "contextoPlanoAlterado",
   "contextoCamposPessoa",
   "contextoComplementoPessoa",
   "contextoMensagem",

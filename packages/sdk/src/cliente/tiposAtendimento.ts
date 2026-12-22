@@ -107,6 +107,22 @@ export interface MensagemTranscrita {
   nivel: NivelTranscricao | null;
 }
 
+/** 1.43: plano contratado do app chamador e os limites que ele declara no manifesto (`GET /plano`, sem escopo). */
+export interface PlanoDoApp {
+  /** `contrato`: a empresa escolheu um plano do app. `plano`: o app vem do plano fechado da empresa. */
+  origem: "contrato" | "plano";
+  situacao: "ativo" | "teste" | "nao_contratado";
+  /** null quando o app vem do plano fechado da empresa ou não está contratado. */
+  plano: { id: number; nome: string; cobranca: "gratuito" | "mensal" } | null;
+  /** Fim do teste grátis (ISO 8601); null fora do teste. */
+  testeAte: string | null;
+  /**
+   * Todos os limites declarados em `limites` no manifesto, pelo `slug`. Número; `null` = sem limite;
+   * `true`/`false` = módulo ligado ou desligado. Não contratado: `0` ou `false`.
+   */
+  limites: Record<string, number | boolean | null>;
+}
+
 /** 1.27: recurso do plano que libera o app chamador (`GET /plano/recurso`, sem escopo). */
 export interface RecursoPlano {
   slug: string;

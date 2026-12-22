@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { AppError, CATALOGO_EVENTOS, CABECALHO_ASSINATURA, EVENTOS_APP, verificarWebhook } from "../src";
+import { AppError, CATALOGO_EVENTOS, CABECALHO_ASSINATURA, EVENTOS_APP, contextoPlanoAlterado, verificarWebhook } from "../src";
 import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
 const corpo = JSON.stringify({
   id: "evt_1",
@@ -106,8 +106,15 @@ describe("receptor HTTP com verificarWebhook", () => {
 });
 
 describe("catálogo de eventos", () => {
+  it("1.43: contexto de app.plano-alterado", () => {
+    const evento = "app.plano-alterado" as const;
+    expect(contextoPlanoAlterado({ evento, contexto: { planoId: 12, situacao: "ativo" } })).toEqual({ planoId: 12, situacao: "ativo" });
+    expect(contextoPlanoAlterado({ evento, contexto: { planoId: null, situacao: "cancelado" } })).toEqual({ planoId: null, situacao: "cancelado" });
+    expect(contextoPlanoAlterado({ evento, contexto: { planoId: 12, situacao: "outra" } })).toBeNull();
+    expect(contextoPlanoAlterado({ evento: "app.instalado", contexto: { planoId: 12, situacao: "ativo" } })).toBeNull();
+  });
   it("app.* sem escopo; domínio com escopo de leitura", () => {
-    expect(EVENTOS_APP).toEqual(["app.instalado", "app.desinstalado", "app.escopos-alterados"]);
+    expect(EVENTOS_APP).toEqual(["app.instalado", "app.desinstalado", "app.escopos-alterados", "app.plano-alterado"]);
     for (const [evento, def] of Object.entries(CATALOGO_EVENTOS)) {
       if (evento.startsWith("app.")) expect(def.escopo).toBeNull();
       else expect(def.escopo).toMatch(/:ler$/);

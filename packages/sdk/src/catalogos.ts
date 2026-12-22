@@ -16,6 +16,7 @@ export {
   contextoComplementoPessoa,
   contextoCamposPessoa,
   contextoAppResponsavel,
+  contextoPlanoAlterado,
   contextoMensagem,
   ehEventoApp,
   type Evento,
@@ -28,6 +29,7 @@ export {
   type CampoPessoa,
   type ContextoCamposPessoa,
   type ContextoAppResponsavel,
+  type ContextoPlanoAlterado,
   type MotivoAppResponsavel,
   type ContextoMensagem
 } from "./eventos";

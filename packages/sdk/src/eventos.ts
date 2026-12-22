@@ -12,6 +12,8 @@ export const CATALOGO_EVENTOS = {
   "app.instalado": { escopo: null, recursoTipo: "instalacao", rotulo: "App instalado em uma empresa" },
   "app.desinstalado": { escopo: null, recursoTipo: "instalacao", rotulo: "App desinstalado de uma empresa" },
   "app.escopos-alterados": { escopo: null, recursoTipo: "instalacao", rotulo: "Empresa consentiu novos escopos" },
+  /** 1.43: o plano contratado do app passou a valer, foi trocado ou terminou. Veja `contextoPlanoAlterado` e `plano.obter()`. */
+  "app.plano-alterado": { escopo: null, recursoTipo: "instalacao", rotulo: "Plano do app mudou em uma empresa" },
   "pessoa.criada": { escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa criada" },
   "pessoa.atualizada": { escopo: "pessoas:ler", recursoTipo: "pessoa", rotulo: "Pessoa atualizada" },
   /** 1.14: pessoa excluída (soft-delete), pela API ou pela tela. Sem contexto: o id está em `recurso.id`. */
@@ -190,6 +192,22 @@ export function contextoAppResponsavel(evento: Pick<EventoWebhook, "evento" | "c
     appResponsavelAnterior,
     motivo: motivo as MotivoAppResponsavel
   };
+}
+
+/** Contexto de `app.plano-alterado` (1.43). A instalação está em `recurso.id`. */
+export interface ContextoPlanoAlterado {
+  /** Plano que passou a valer ou, em `cancelado`, o que terminou; null = o app não tinha um plano próprio. */
+  planoId: number | null;
+  /** `cancelado`: a empresa não tem mais o app contratado. */
+  situacao: "ativo" | "cancelado";
+}
+
+/** Devolve o contexto tipado de `app.plano-alterado` (API 1.43 ou mais nova); `null` nos demais casos. */
+export function contextoPlanoAlterado(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoPlanoAlterado | null {
+  const c = evento.contexto;
+  if (evento.evento !== "app.plano-alterado" || !c) return null;
+  if (c.situacao !== "ativo" && c.situacao !== "cancelado") return null;
+  return { planoId: typeof c.planoId === "number" ? c.planoId : null, situacao: c.situacao };
 }
 
 /** Contexto de `mensagem.recebida`/`mensagem.enviada`. Os campos da 1.24 faltam em eventos de núcleos mais antigos. */

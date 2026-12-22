@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.7.0
+
+### Minor Changes
+
+- Plano do app (API 1.43): `plano.obter()` devolve o plano que a empresa contratou para o seu app e o valor de cada limite declarado em `limites` no manifesto, sem escopo e sem preço. Evento novo `app.plano-alterado`, entregue ao próprio app quando o plano passa a valer, é trocado ou termina, com `contextoPlanoAlterado(evento)`. Tipos novos: `PlanoDoApp` e `ContextoPlanoAlterado`. `plano.recurso()` continua igual.
+
 ## 2.6.1
 
 ### Patch Changes

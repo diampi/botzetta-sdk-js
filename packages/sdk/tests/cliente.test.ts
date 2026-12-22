@@ -563,6 +563,19 @@ describe("criarCliente: API 1.6", () => {
     expect(() => e.apps.chamar("agendamentos", 1, "GET", "a?b=1")).toThrow(/Caminho/);
   });
 
+  it("1.43: plano contratado do app", async () => {
+    const plano = {
+      origem: "contrato",
+      situacao: "ativo",
+      plano: { id: 12, nome: "Cinco agentes", cobranca: "mensal" },
+      testeAte: null,
+      limites: { agentes_ia: 5, exportar: false }
+    };
+    nucleo.quando("GET", "/plano", () => plano);
+    const e = cliente().empresa(7);
+    expect(await e.plano.obter()).toEqual(plano);
+  });
+
   it("1.27: recurso do plano e resumo do caso", async () => {
     nucleo.quando("GET", "/plano/recurso", () => ({ slug: "agentes_ia", tipo: "limite", habilitado: true, limite: 3 }));
     nucleo.quando("PUT", "/oportunidades/:id/resumo-caso", req => ({ id: Number(req.params.id), gravado: true, origem: "agente" }));

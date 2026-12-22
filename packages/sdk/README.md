@@ -235,6 +235,16 @@ if (nivel === "baixa") { /* peça ao cliente para repetir ou escrever */ }
 const ag = await e.apps.chamar("agendamentos", 1, "POST", "agendamentos", { corpo, idempotencyKey }); // gateway /plataforma/apps, escopo do app
 ```
 
+### Plano do app e limites (API 1.43)
+
+```ts
+const { situacao, plano, limites } = await e.plano.obter(); // sem escopo: só o plano do próprio app, nunca preço
+const maximo = limites.projetos; // slug declarado em `limites` no manifesto; null = sem limite
+if (typeof maximo === "number" && usados >= maximo) { /* avise que o plano acabou */ }
+```
+
+O app confere os próprios limites. Quando a empresa troca, contrata ou encerra o plano, chega o evento `app.plano-alterado` (use `contextoPlanoAlterado(evento)`): leia `plano.obter()` de novo.
+
 ### Plano e resumo do caso (API 1.27)
 
 ```ts

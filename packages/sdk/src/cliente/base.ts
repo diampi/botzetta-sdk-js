@@ -15,7 +15,7 @@ import type {
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
-  IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
+  IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp
 } from "./tipos";
 
@@ -609,8 +609,13 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         agente: { catalogo: () => get<CatalogoAgente>("/catalogo-agente") },
         /** 1.25: dados da empresa do token (sem escopo). */
         empresa: { obter: () => get<Empresa>("/empresa") },
-        /** 1.27: recurso do plano que libera o próprio app (limite com add-ons), sem escopo. Chave de integração → 403. */
-        plano: { recurso: () => get<RecursoPlano>("/plano/recurso") },
+        /** Plano da empresa para o próprio app, sem escopo. Chave de integração → 403. */
+        plano: {
+          /** 1.43: plano contratado do próprio app e o valor de cada limite declarado no manifesto. */
+          obter: () => get<PlanoDoApp>("/plano"),
+          /** 1.27: recurso do plano que libera o próprio app (limite com add-ons). */
+          recurso: () => get<RecursoPlano>("/plano/recurso")
+        },
         /**
          * 1.25, integracoes:copiar — só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO).
          */
