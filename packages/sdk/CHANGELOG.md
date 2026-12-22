@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.6.0
+
+### Minor Changes
+
+- Cópia e links com validade de mídia (API 1.42): `midias.copiar(id, { entidade? })` cria uma cópia independente (arquivo e registro novos, seus); `midias.criarLink(id, { validadeHoras? })` cria um link que abre o arquivo sem login até expirar (1 h a 90 dias, padrão 7 dias), sem revelar a URL permanente; `midias.listarLinks(id)` e `midias.revogarLink(linkId)`. Tipos novos: `LinkMidia`, `LinkMidiaCriado`, `OpcoesCopiaMidia` e `OpcoesLinkMidia`.
+
 ## 2.5.0
 
 ### Minor Changes

@@ -6,7 +6,7 @@ import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
   Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
   CriarDocumentoPessoa, CriarEnderecoPessoa, CriarOportunidade, CriarPessoa, DadosContatoPessoa, DadosDocumentoPessoa,
-  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EntidadeMidiaPropria, EnviarMidia, Fila, FiltrosMidias,
+  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EntidadeMidiaPropria, EnviarMidia, Fila, FiltrosMidias, LinkMidia, LinkMidiaCriado, OpcoesCopiaMidia, OpcoesLinkMidia,
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, MidiaListada, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
@@ -435,7 +435,26 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
            */
           definirEntidade: (id: number, entidade: EntidadeMidiaPropria | null) =>
             escrever<Midia>("PUT", `/midias/${id}/entidade`, { entidade }),
-          excluir: (id: number) => chamar<void>("DELETE", `/midias/${id}`, c, { repetivel: true })
+          excluir: (id: number) => chamar<void>("DELETE", `/midias/${id}`, c, { repetivel: true }),
+          /**
+           * (API 1.42) midias:escrever. Copia a mídia (arquivo e registro novos): reaproveitar é sempre cópia, e apagar
+           * uma não afeta a outra. Vale para qualquer mídia da empresa que você lê; a cópia é sua.
+           */
+          copiar: (id: number, o: OpcoesCopiaMidia = {}) =>
+            chamar<Midia>("POST", `/midias/${id}/copias`, c, { corpo: o.entidade ? { entidade: o.entidade } : {}, repetivel: false }),
+          /**
+           * (API 1.42) midias:escrever. Link que abre o arquivo sem login até expirar. Só para mídia que você subiu ou
+           * que está presa a uma entidade sua (senão 404): para uma mídia de conversa, copie antes. A `url` só vem aqui.
+           */
+          criarLink: (id: number, o: OpcoesLinkMidia = {}) =>
+            chamar<LinkMidiaCriado>("POST", `/midias/${id}/links`, c, {
+              corpo: o.validadeHoras === undefined ? {} : { validadeHoras: o.validadeHoras },
+              repetivel: false
+            }),
+          /** (API 1.42) midias:ler. Links da mídia (ativos e inativos, sem a `url`), mais novos primeiro. */
+          listarLinks: (id: number) => get<{ dados: LinkMidia[] }>(`/midias/${id}/links`).then(r => r.dados),
+          /** (API 1.42) midias:escrever. Revoga o link na hora; repetir não dá erro. */
+          revogarLink: (linkId: number) => chamar<void>("DELETE", `/midias/links/${linkId}`, c, { repetivel: true })
         },
         realtime: {
           emitir: (evento: string, dados: unknown, o: { usuarioId?: number } = {}) =>

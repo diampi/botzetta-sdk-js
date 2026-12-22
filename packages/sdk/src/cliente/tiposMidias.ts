@@ -1,4 +1,4 @@
-// Mídias do núcleo (API 1.39 origem, 1.40 entidade, 1.41 listagem). Parte de tipos.ts.
+// Mídias do núcleo (API 1.39 origem, 1.40 entidade, 1.41 listagem, 1.42 cópia e links). Parte de tipos.ts.
 
 /**
  * Mídia do núcleo. `id` é a referência oficial (envio, exclusão, LGPD, checagem de empresa).
@@ -107,4 +107,39 @@ export interface MidiaListada extends Midia {
   mensagemId: number | null;
   /** `true` quando o cliente mandou; `false` quando a empresa enviou. */
   doCliente: boolean | null;
+}
+
+/** (API 1.42) Opções de `midias.copiar`. */
+export interface OpcoesCopiaMidia {
+  /** Prende a cópia, já na criação, a uma entidade sua (o dono é você). Sem ela, a cópia fica livre. */
+  entidade?: EntidadeMidiaPropria;
+}
+
+/** (API 1.42) Opções de `midias.criarLink`. */
+export interface OpcoesLinkMidia {
+  /** Horas até o link expirar: de 1 a 2160 (90 dias). Padrão 168 (7 dias). */
+  validadeHoras?: number;
+}
+
+/**
+ * (API 1.42) Link com validade de uma mídia. Abre o arquivo sem login até `expiraEm`, sem revelar a URL
+ * permanente. `ativo` = não revogado e dentro da validade.
+ */
+export interface LinkMidia {
+  id: number;
+  midiaId: number;
+  expiraEm: string;
+  revogadoEm: string | null;
+  ativo: boolean;
+  /** Downloads com sucesso pela URL do link. */
+  acessos: number;
+  ultimoAcessoEm: string | null;
+  /** Credencial que criou o link. */
+  criadoPor: { tipo: "app" | "chave"; app: string | null; chaveId: number | null };
+  criadoEm: string;
+}
+
+/** (API 1.42) Link recém-criado: a `url` (com o token) só vem aqui; o núcleo não guarda o token. */
+export interface LinkMidiaCriado extends LinkMidia {
+  url: string;
 }

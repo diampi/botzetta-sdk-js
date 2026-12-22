@@ -124,3 +124,48 @@ describe("API 1.41: midias.listar", () => {
     expect(ultima().consulta).toEqual({ ticketId: "4", pessoaId: "8" });
   });
 });
+
+describe("API 1.42: cópia e links", () => {
+  const link = {
+    id: 9,
+    midiaId: 5,
+    expiraEm: "2026-12-29T10:00:00.000Z",
+    revogadoEm: null,
+    ativo: true,
+    acessos: 0,
+    ultimoAcessoEm: null,
+    criadoPor: { tipo: "app" as const, app: "meuapp", chaveId: null },
+    criadoEm: "2026-12-22T10:00:00.000Z"
+  };
+
+  it("copiar manda POST /midias/:id/copias com a entidade (ou corpo vazio)", async () => {
+    nucleo.quando("POST", "/midias/:id/copias", () => ({ status: 201, corpo: { ...midia, id: 6 } }));
+    const copia = await empresa().midias.copiar(5, { entidade: { tipo: "pedido", id: 3 } });
+    expect([ultima().metodo, ultima().caminho]).toEqual(["POST", "/midias/5/copias"]);
+    expect(ultima().corpo).toEqual({ entidade: { tipo: "pedido", id: 3 } });
+    expect(copia.id).toBe(6);
+    await empresa().midias.copiar(5);
+    expect(ultima().corpo).toEqual({});
+  });
+
+  it("criarLink manda a validade e devolve a url; listarLinks devolve a lista", async () => {
+    nucleo.quando("POST", "/midias/:id/links", () => ({ status: 201, corpo: { ...link, url: "https://api.exemplo/plataforma/v1/publico/midias/t" } }));
+    const criado = await empresa().midias.criarLink(5, { validadeHoras: 24 });
+    expect([ultima().metodo, ultima().caminho]).toEqual(["POST", "/midias/5/links"]);
+    expect(ultima().corpo).toEqual({ validadeHoras: 24 });
+    expect(criado.url).toContain("/publico/midias/");
+    await empresa().midias.criarLink(5);
+    expect(ultima().corpo).toEqual({});
+
+    nucleo.quando("GET", "/midias/:id/links", () => ({ dados: [link] }));
+    const lista = await empresa().midias.listarLinks(5);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["GET", "/midias/5/links"]);
+    expect(lista).toEqual([link]);
+  });
+
+  it("revogarLink manda DELETE /midias/links/:linkId", async () => {
+    nucleo.quando("DELETE", "/midias/links/:linkId", () => ({ status: 204 }));
+    await empresa().midias.revogarLink(9);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/midias/links/9"]);
+  });
+});
