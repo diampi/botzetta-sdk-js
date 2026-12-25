@@ -16,7 +16,8 @@ import type {
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
   IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
-  PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp
+  PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
+  CriarDepartamento, DadosDepartamento, Departamento
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -295,6 +296,21 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
            */
           credenciaisMeta: (id: number) => get<CredencialMetaWhatsapp>(`/whatsapps/${id}/credenciais-meta`)
         },
+        /**
+         * Departamentos da empresa (1.45). Ler: departamentos:ler (ou o antigo filas:ler). Criar, atualizar e excluir:
+         * departamentos:escrever. O id é o mesmo `filaId` dos tickets e das mensagens.
+         */
+        departamentos: {
+          listar: () => get<{ dados: Departamento[] }>("/departamentos"),
+          obter: (id: number) => get<Departamento>(`/departamentos/${id}`),
+          /** Nome ou cor repetidos → 409 ERR_DEPARTAMENTO_EXISTENTE; limite do plano → 422 ERR_LIMITE_DEPARTAMENTOS. */
+          criar: (dados: CriarDepartamento, o: { idempotencyKey: string }) => criar<Departamento>("/departamentos", dados, o),
+          /** Só o que vier muda; `horarios` e `usuarioIds` substituem a lista inteira. */
+          atualizar: (id: number, dados: DadosDepartamento) => escrever<Departamento>("PATCH", `/departamentos/${id}`, dados),
+          /** Os tickets e as mensagens do departamento ficam sem departamento. Repetido em 5xx: 404 = já excluído. */
+          excluir: (id: number) => chamar<void>("DELETE", `/departamentos/${id}`, c, { repetivel: true })
+        },
+        /** @deprecated 1.45: use `departamentos`. */
         filas: { listar: () => get<{ dados: Fila[] }>("/filas") },
         /**
          * Tags de pessoa (só as do cadastro; as raias do kanban ficam fora). Ler: pessoas:ler. 1.19: criar e

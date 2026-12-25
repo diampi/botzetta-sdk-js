@@ -711,3 +711,37 @@ describe("criarClienteBase (ponto de extensão)", () => {
     expect(ch.headers["x-request-id"]).toBe("rq");
   });
 });
+
+describe("criarCliente: API 1.45 (departamentos)", () => {
+  const DEP = {
+    id: 5, nome: "Suporte", cor: "#3B82F6", ordem: 1, horarios: [], usuarioIds: [4],
+    criadoEm: "2026-12-25T12:00:00.000Z", atualizadoEm: "2026-12-25T12:00:00.000Z"
+  };
+
+  it("listar, obter, criar com Idempotency-Key, atualizar e excluir", async () => {
+    nucleo.quando("GET", "/departamentos", () => ({ dados: [DEP] }));
+    nucleo.quando("GET", "/departamentos/:id", () => DEP);
+    nucleo.quando("POST", "/departamentos", () => ({ status: 201, corpo: DEP }));
+    nucleo.quando("PATCH", "/departamentos/:id", () => ({ ...DEP, usuarioIds: [] }));
+    nucleo.quando("DELETE", "/departamentos/:id", () => ({ status: 204 }));
+    const d = cliente().empresa(3).departamentos;
+
+    expect((await d.listar()).dados).toEqual([DEP]);
+    expect((await d.obter(5)).nome).toBe("Suporte");
+    const dados = { nome: "Suporte", cor: "#3B82F6", horarios: [{ dia: "segunda" as const, turnos: [{ inicio: "08:00", fim: "18:00" }] }] };
+    expect((await d.criar(dados, { idempotencyKey: "k1" })).id).toBe(5);
+    expect([ultima().metodo, ultima().caminho, ultima().corpo, ultima().headers["idempotency-key"]]).toEqual([
+      "POST", "/departamentos", dados, "k1"
+    ]);
+    expect((await d.atualizar(5, { usuarioIds: [] })).usuarioIds).toEqual([]);
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["PATCH", "/departamentos/5", { usuarioIds: [] }]);
+    await d.excluir(5);
+    expect([ultima().metodo, ultima().caminho]).toEqual(["DELETE", "/departamentos/5"]);
+  });
+
+  it("escopos novos no catálogo; filas:ler continua", () => {
+    expect(ESCOPOS).toEqual(expect.arrayContaining(["departamentos:ler", "departamentos:escrever", "filas:ler"]));
+    expect(CATALOGO_ESCOPOS["departamentos:ler"].risco).toBe("baixo");
+    expect(CATALOGO_ESCOPOS["departamentos:escrever"].risco).toBe("alto");
+  });
+});

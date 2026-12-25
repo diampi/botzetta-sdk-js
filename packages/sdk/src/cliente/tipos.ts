@@ -175,6 +175,7 @@ export interface BuscaCatalogoParams {
   busca?: string;
 }
 
+/** @deprecated 1.45: use `Departamento`; `id` é o mesmo. */
 export interface Fila {
   id: number;
   nome: string;
@@ -344,6 +345,7 @@ export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença 
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
+export type * from "./tiposDepartamentos"; // 1.45: departamentos
 export type * from "./tiposMidias"; // 1.40: mídia com origem e entidade
 
 export interface EstagioPipeline {

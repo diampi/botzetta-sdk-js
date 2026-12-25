@@ -28,7 +28,10 @@ export const ESCOPOS = [
   // API 1.25.0 (só app interno: veja ESCOPOS_SO_INTERNO)
   "integracoes:copiar",
   // API 1.31.0 (só app interno: veja ESCOPOS_SO_INTERNO)
-  "whatsapps:credenciais"
+  "whatsapps:credenciais",
+  // API 1.45.0 ("filas:ler" continua como nome obsoleto de "departamentos:ler")
+  "departamentos:ler",
+  "departamentos:escrever"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -43,7 +46,7 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "pessoas:ler": { rotulo: "Ver pessoas e seus contatos", risco: "medio" },
   "contatos:ler": { rotulo: "Ver contatos do atendimento (inclusive grupos)", risco: "medio" },
   "whatsapps:ler": { rotulo: "Ver as conexões de WhatsApp", risco: "baixo" },
-  "filas:ler": { rotulo: "Ver as filas de atendimento", risco: "baixo" },
+  "filas:ler": { rotulo: "Ver os departamentos (nome antigo da permissão)", risco: "baixo" },
   "usuarios:ler": { rotulo: "Ver nome e perfil dos usuários", risco: "baixo" },
   "mensagens:enviar": { rotulo: "Enviar mensagens de WhatsApp em nome da empresa", risco: "alto" },
   "midias:ler": { rotulo: "Ver arquivos e mídias", risco: "medio" },
@@ -68,6 +71,11 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   },
   "whatsapps:credenciais": {
     rotulo: "Obter a credencial da API oficial da Meta das conexões de WhatsApp (token, conta e número)",
+    risco: "alto"
+  },
+  "departamentos:ler": { rotulo: "Ver os departamentos, os horários e os usuários de cada um", risco: "baixo" },
+  "departamentos:escrever": {
+    rotulo: "Criar, editar e excluir departamentos e definir os usuários de cada um",
     risco: "alto"
   }
 };

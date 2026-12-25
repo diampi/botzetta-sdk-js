@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.8.0
+
+### Minor Changes
+
+- Departamentos (API 1.45): `departamentos.listar()`, `obter(id)`, `criar(dados, { idempotencyKey })`, `atualizar(id, dados)` e `excluir(id)`, com nome, cor, ordem, horários e usuários. Escopos novos `departamentos:ler` e `departamentos:escrever`. Tipos novos: `Departamento`, `CriarDepartamento`, `DadosDepartamento`, `HorarioDepartamento`, `TurnoDepartamento` e `DiaSemana`. O recurso `filas` e o escopo `filas:ler` continuam funcionando, agora como nomes obsoletos.
+
 ## 2.7.0
 
 ### Minor Changes

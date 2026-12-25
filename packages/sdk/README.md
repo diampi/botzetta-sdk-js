@@ -65,7 +65,7 @@ await botzetta.empresa(companyId).mensagens.enviar(
 
 Cada chamada usa o token da instalação daquela empresa, renovado sozinho 60 s antes de expirar, com um refresh por vez **dentro do processo**. Com várias instâncias do app, duas podem tentar renovar juntas: o Botzetta tolera o reuso do refresh por alguns segundos e o cliente usa o par que a outra instância salvou, mas o mais seguro é serializar a renovação por empresa (ex.: um lock no seu banco dentro de `salvar`/`obter`). Leituras e escritas idempotentes são repetidas em 5xx, timeout ou falha de rede. Erros chegam como `NucleoErro` (`codigo`, `status`, `requestId`, `tentarDeNovo`, `final`, `assinaturaBloqueada`).
 
-Recursos: `pessoas`, `contatos`, `whatsapps`, `filas`, `tags`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
+Recursos: `pessoas`, `contatos`, `whatsapps`, `departamentos`, `tags`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
 
 Os templates do WhatsApp saíram do núcleo na API 1.32 (SDK 2.0): o recurso `templates`, o tipo `Template`, o escopo `templates:ler` e `conteudo.templateId` foram removidos. Envie o texto pronto em `conteudo.texto` e leia os templates pela API pública do app de agendamentos (`apps.chamar("agendamentos", 1, "GET", "templates")`, escopo `agendamentos.templates:ler`).
 
@@ -184,6 +184,26 @@ const { tag, criada } = await e.tags.resolver("Cliente VIP"); // 1.34: acha pelo
 ```
 
 Desde a API 1.34, excluir uma tag (pela API ou pela tela) também gera `tag.removida` (`pessoas:ler`, `contexto: { tagId }`): se o seu app guarda vínculos por `tagId`, apague-os ao receber.
+
+### Departamentos (API 1.45)
+
+`departamentos` lê e mantém o cadastro de departamentos da empresa: nome, cor, ordem, horários e usuários. Ler exige `departamentos:ler`; criar, atualizar e excluir, `departamentos:escrever`.
+
+```ts
+const suporte = await e.departamentos.criar(
+  {
+    nome: "Suporte",
+    cor: "#3B82F6",
+    horarios: [{ dia: "segunda", turnos: [{ inicio: "08:00", fim: "12:00" }, { inicio: "13:00", fim: "18:00" }] }],
+    usuarioIds: [4, 9]
+  },
+  { idempotencyKey: randomUUID() }
+); // nome ou cor repetidos → 409 ERR_DEPARTAMENTO_EXISTENTE; limite do plano → 422 ERR_LIMITE_DEPARTAMENTOS
+await e.departamentos.atualizar(suporte.id, { usuarioIds: [4] }); // substitui a lista
+await e.departamentos.excluir(suporte.id); // os tickets dele ficam sem departamento
+```
+
+Com algum dia em `horarios`, os dias omitidos ficam fechados; `horarios: []` significa sem horário próprio. O id é o mesmo `filaId` dos tickets e das mensagens. O recurso `filas` e o escopo `filas:ler` continuam funcionando como nomes obsoletos.
 
 ### Campos personalizados e grupos (API 1.20)
 
