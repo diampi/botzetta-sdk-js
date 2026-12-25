@@ -745,3 +745,46 @@ describe("criarCliente: API 1.45 (departamentos)", () => {
     expect(CATALOGO_ESCOPOS["departamentos:escrever"].risco).toBe("alto");
   });
 });
+
+describe("criarCliente: API 1.46 (conversas)", () => {
+  const CONV = {
+    id: 9, conexaoId: 2, canal: "whatsapp", tipo: "individual", nome: "Ana", contatoId: 4, pessoaId: null, iaLigada: true,
+    appResponsavel: null, ticketId: null, somenteLeitura: false, ultimaMensagemEm: null,
+    criadoEm: "2026-12-25T12:00:00.000Z", atualizadoEm: "2026-12-25T12:00:00.000Z"
+  };
+
+  it("listar com filtros, obter, atualizar, assumir, liberar e mensagens", async () => {
+    nucleo.quando("GET", "/conversas", () => ({ dados: [CONV], pagina: 1, porPagina: 50, total: 1 }));
+    nucleo.quando("GET", "/conversas/:id", () => CONV);
+    nucleo.quando("PATCH", "/conversas/:id", () => ({ ...CONV, iaLigada: false }));
+    nucleo.quando("POST", "/conversas/:id/assumir", () => ({ ...CONV, appResponsavel: "agenteia" }));
+    nucleo.quando("POST", "/conversas/:id/liberar", () => CONV);
+    nucleo.quando("GET", "/conversas/:id/mensagens", () => ({ dados: [{ id: 1, conversaId: 9, ticketId: null }], proximoCursor: null }));
+    const e = cliente().empresa(3);
+
+    expect((await e.conversas.listar({ conexaoId: 2, tipo: "individual" })).dados).toEqual([CONV]);
+    expect((await e.conversas.obter(9)).ticketId).toBeNull();
+    expect((await e.conversas.atualizar(9, { iaLigada: false })).iaLigada).toBe(false);
+    expect([ultima().metodo, ultima().caminho, ultima().corpo]).toEqual(["PATCH", "/conversas/9", { iaLigada: false }]);
+    expect((await e.conversas.assumir(9)).appResponsavel).toBe("agenteia");
+    expect((await e.conversas.liberar(9)).appResponsavel).toBeNull();
+    const lidas = [];
+    for await (const m of e.historico.percorrerConversa(9)) lidas.push(m);
+    expect(lidas).toEqual([{ id: 1, conversaId: 9, ticketId: null }]);
+    expect((await e.historico.daConversa(9)).dados[0]!.ticketId).toBeNull();
+  });
+
+  it("envio pela conversa em empresa sem atendimento", async () => {
+    nucleo.quando("POST", "/mensagens", () => ({ status: 200, corpo: { whatsappMensagemId: "W1", status: "enviada", conversaId: 9, ticket: null } }));
+    const r = await cliente().empresa(3).mensagens.enviar(
+      { whatsappId: 2, destino: { conversaId: 9 }, conteudo: { texto: "Oi" } },
+      { idempotencyKey: "k9" }
+    );
+    expect([r.conversaId, r.ticket, r.ticketId]).toEqual([9, null, undefined]);
+  });
+
+  it("escopos novos de risco alto", () => {
+    expect(CATALOGO_ESCOPOS["conversas:ler"].risco).toBe("alto");
+    expect(CATALOGO_ESCOPOS["conversas:escrever"].risco).toBe("alto");
+  });
+});

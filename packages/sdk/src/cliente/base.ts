@@ -17,7 +17,7 @@ import type {
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
   IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
-  CriarDepartamento, DadosDepartamento, Departamento
+  CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -166,12 +166,12 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
       // POST que cria registro ou envia mensagem: Idempotency-Key obrigatória (repetir a chave nunca duplica).
       const criar = <T>(caminho: string, corpo: unknown, o: { idempotencyKey: string }) =>
         chamar<T>("POST", caminho, c, { corpo, idempotencyKey: o.idempotencyKey, repetivel: true });
-      const historico = (base: string) => (p: HistoricoParams = {}) => get<PaginaCursor<Mensagem>>(base, { cursor: p.cursor, limite: p.limite });
+      const historico = <T = Mensagem>(base: string) => (p: HistoricoParams = {}) => get<PaginaCursor<T>>(base, { cursor: p.cursor, limite: p.limite });
       /** Segue o cursor até o fim (mais novas primeiro). */
-      async function* percorrer(base: string, p: Omit<HistoricoParams, "cursor"> = {}): AsyncGenerator<Mensagem> {
+      async function* percorrer<T = Mensagem>(base: string, p: Omit<HistoricoParams, "cursor"> = {}): AsyncGenerator<T> {
         let cursor: string | undefined;
         do {
-          const pg = await historico(base)({ ...p, cursor });
+          const pg = await historico<T>(base)({ ...p, cursor });
           yield* pg.dados;
           cursor = pg.proximoCursor ?? undefined;
         } while (cursor);
@@ -309,6 +309,33 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           atualizar: (id: number, dados: DadosDepartamento) => escrever<Departamento>("PATCH", `/departamentos/${id}`, dados),
           /** Os tickets e as mensagens do departamento ficam sem departamento. Repetido em 5xx: 404 = já excluído. */
           excluir: (id: number) => chamar<void>("DELETE", `/departamentos/${id}`, c, { repetivel: true })
+        },
+        /**
+         * Conversas da empresa (1.46): a troca com um cliente ou grupo em uma conexão, com ou sem ticket. Ler:
+         * conversas:ler. Alterar, assumir e liberar: conversas:escrever. As mensagens ficam em `historico.daConversa`.
+         */
+        conversas: {
+          listar: (p: ListarConversasParams = {}) =>
+            get<Paginado<Conversa>>("/conversas", {
+              conexaoId: p.conexaoId,
+              contatoId: p.contatoId,
+              pessoaId: p.pessoaId,
+              tipo: p.tipo,
+              atualizadoDesde: p.atualizadoDesde,
+              pagina: p.pagina,
+              porPagina: p.porPagina
+            }),
+          /** Id de uma conversa que foi unificada a outra → devolve a que ficou (confira o `id`). */
+          obter: (id: number) => get<Conversa>(`/conversas/${id}`),
+          atualizar: (id: number, dados: DadosConversa) => escrever<Conversa>("PATCH", `/conversas/${id}`, dados),
+          /**
+           * Só app interno (parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO). O app passa a atender a conversa; com ticket em
+           * aberto valem as regras de `tickets.assumir`. Outro app → 409 ERR_CONVERSA_COM_OUTRO_APP; empresa com atendimento
+           * e sem ticket em aberto → 409 ERR_CONVERSA_SEM_TICKET. Idempotente.
+           */
+          assumir: (id: number) => escrever<Conversa>("POST", `/conversas/${id}/assumir`),
+          /** Só app interno. Idempotente; de outro app → 409. */
+          liberar: (id: number) => escrever<Conversa>("POST", `/conversas/${id}/liberar`)
         },
         /** @deprecated 1.45: use `departamentos`. */
         filas: { listar: () => get<{ dados: Fila[] }>("/filas") },
@@ -680,7 +707,11 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           doTicket: (ticketId: number, p: HistoricoParams = {}) => historico(`/tickets/${ticketId}/mensagens`)(p),
           doContato: (contatoId: number, p: HistoricoParams = {}) => historico(`/contatos/${contatoId}/mensagens`)(p),
           percorrerTicket: (ticketId: number, p: Omit<HistoricoParams, "cursor"> = {}) => percorrer(`/tickets/${ticketId}/mensagens`, p),
-          percorrerContato: (contatoId: number, p: Omit<HistoricoParams, "cursor"> = {}) => percorrer(`/contatos/${contatoId}/mensagens`, p)
+          percorrerContato: (contatoId: number, p: Omit<HistoricoParams, "cursor"> = {}) => percorrer(`/contatos/${contatoId}/mensagens`, p),
+          /** 1.46, mensagens:ler: mensagens da conversa, com ou sem ticket. Notas internas nunca vêm. */
+          daConversa: (conversaId: number, p: HistoricoParams = {}) => historico<MensagemConversa>(`/conversas/${conversaId}/mensagens`)(p),
+          percorrerConversa: (conversaId: number, p: Omit<HistoricoParams, "cursor"> = {}) =>
+            percorrer<MensagemConversa>(`/conversas/${conversaId}/mensagens`, p)
         }
       };
     }

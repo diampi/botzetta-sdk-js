@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { contextoConversa, contextoMensagem, contextoMensagemConversa } from "../src/index";
+
+describe("eventos da API 1.46", () => {
+  it("mensagem sem ticket: contextoMensagem ignora, contextoMensagemConversa entrega", () => {
+    const evento = {
+      evento: "mensagem.recebida" as const,
+      contexto: { conversaId: 9, ticketId: null, ticketStatus: null, contatoId: 4, whatsappId: 2, primeiraMensagem: true, iaDesativada: false }
+    };
+    expect(contextoMensagem(evento)).toBeNull();
+    expect(contextoMensagemConversa(evento)).toEqual({
+      conversaId: 9, ticketId: null, ticketStatus: null, contatoId: 4, whatsappId: 2, primeiraMensagem: true, iaDesativada: false
+    });
+  });
+
+  it("mensagem com ticket: os dois entregam", () => {
+    const evento = { evento: "mensagem.enviada" as const, contexto: { conversaId: 9, ticketId: 7, contatoId: 4 } };
+    expect(contextoMensagem(evento)).toEqual({ ticketId: 7, contatoId: 4, conversaId: 9 });
+    expect(contextoMensagemConversa(evento)).toEqual({ ticketId: 7, contatoId: 4, conversaId: 9 });
+  });
+
+  it("evento de núcleo anterior à 1.46 e outros eventos → null", () => {
+    expect(contextoMensagemConversa({ evento: "mensagem.recebida", contexto: { ticketId: 7 } })).toBeNull();
+    expect(contextoMensagemConversa({ evento: "ticket.aberto", contexto: { conversaId: 1 } })).toBeNull();
+    expect(contextoConversa({ evento: "ticket.aberto", contexto: { tipo: "individual" } })).toBeNull();
+  });
+
+  it("conversa.criada e conversa.atualizada", () => {
+    const base = { conexaoId: 2, contatoId: 4, pessoaId: null, tipo: "individual" };
+    expect(contextoConversa({ evento: "conversa.criada", contexto: base })).toEqual({ ...base, campos: [] });
+    const mudou = { ...base, campos: ["appResponsavel"], iaLigada: true, appResponsavel: "agenteia", appResponsavelAnterior: null, unificadaEmId: null };
+    expect(contextoConversa({ evento: "conversa.atualizada", contexto: mudou })).toEqual(mudou);
+  });
+});

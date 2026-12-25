@@ -225,9 +225,10 @@ export interface EnviarMensagem {
   /**
    * { pessoaId }: sai para o 1º WhatsApp da pessoa. { contatoId }: contato do atendimento, inclusive grupo.
    * { numero }: número avulso. `ticket` e `assinarComoUsuarioId` só com { contatoId } ou (1.16) { pessoaId };
-   * com { numero } → 400.
+   * com { numero } → 400. 1.46: { conversaId }: responde na conversa (exige `conversas:ler`; `whatsappId` tem de ser a
+   * conexão dela, senão 400), sem `ticket` nem `assinarComoUsuarioId`.
    */
-  destino: { pessoaId: number } | { numero: string } | { contatoId: number };
+  destino: { pessoaId: number } | { numero: string } | { contatoId: number } | { conversaId: number };
   conteudo: {
     texto?: string | null;
     parametros?: Record<string, string | number> | null;
@@ -243,7 +244,7 @@ export interface EnviarMensagem {
    * 1.1 com destino { contatoId }; 1.16 também com { pessoaId }; nunca com { numero } (400). Abre (ou
    * reaproveita o aberto/pendente) o ticket do contato na conexão, aplica as variáveis do ticket
    * ({{firstName}}, {{ms}}, {{queue}}...) e registra a mensagem na conversa. Fila ou atendente de outra
-   * empresa → 404.
+   * empresa → 404. 1.46: em empresa sem atendimento a mensagem sai e fica na conversa, e a resposta traz `ticket: null`.
    *
    * Com { pessoaId } (1.16): exige também o escopo `pessoas:ler` (403 sem ele). O ticket usa o contato do
    * atendimento do mesmo número do envio (o da pessoa, senão o sem pessoa, senão o de outra pessoa, sem
@@ -264,6 +265,10 @@ export interface MensagemEnviada {
   status: "enviada";
   /** 1.1: ticket usado quando `ticket.abrir` (com { contatoId } ou, desde 1.16, { pessoaId }). */
   ticketId?: number | null;
+  /** 1.46: conversa em que a mensagem foi gravada; só em empresa sem atendimento. */
+  conversaId?: number;
+  /** 1.46: null = `ticket.abrir` foi pedido, mas a empresa não tem atendimento. */
+  ticket?: null;
 }
 
 export interface Notificacao {
@@ -344,6 +349,7 @@ export type * from "./tiposCamposPersonalizados";
 export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença e integrações
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
+export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
 export type * from "./tiposDepartamentos"; // 1.45: departamentos
 export type * from "./tiposMidias"; // 1.40: mídia com origem e entidade

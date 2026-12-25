@@ -65,7 +65,7 @@ await botzetta.empresa(companyId).mensagens.enviar(
 
 Cada chamada usa o token da instalação daquela empresa, renovado sozinho 60 s antes de expirar, com um refresh por vez **dentro do processo**. Com várias instâncias do app, duas podem tentar renovar juntas: o Botzetta tolera o reuso do refresh por alguns segundos e o cliente usa o par que a outra instância salvou, mas o mais seguro é serializar a renovação por empresa (ex.: um lock no seu banco dentro de `salvar`/`obter`). Leituras e escritas idempotentes são repetidas em 5xx, timeout ou falha de rede. Erros chegam como `NucleoErro` (`codigo`, `status`, `requestId`, `tentarDeNovo`, `final`, `assinaturaBloqueada`).
 
-Recursos: `pessoas`, `contatos`, `whatsapps`, `departamentos`, `tags`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
+Recursos: `pessoas`, `contatos`, `whatsapps`, `departamentos`, `conversas`, `tags`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
 
 Os templates do WhatsApp saíram do núcleo na API 1.32 (SDK 2.0): o recurso `templates`, o tipo `Template`, o escopo `templates:ler` e `conteudo.templateId` foram removidos. Envie o texto pronto em `conteudo.texto` e leia os templates pela API pública do app de agendamentos (`apps.chamar("agendamentos", 1, "GET", "templates")`, escopo `agendamentos.templates:ler`).
 
@@ -204,6 +204,21 @@ await e.departamentos.excluir(suporte.id); // os tickets dele ficam sem departam
 ```
 
 Com algum dia em `horarios`, os dias omitidos ficam fechados; `horarios: []` significa sem horário próprio. O id é o mesmo `filaId` dos tickets e das mensagens. O recurso `filas` e o escopo `filas:ler` continuam funcionando como nomes obsoletos.
+
+### Conversas, com ou sem ticket (API 1.46)
+
+A conversa é a troca com um cliente ou grupo em uma conexão. Ela existe mesmo em empresa que não usa atendimento e, por isso, não tem tickets. Ler exige `conversas:ler`; alterar, `conversas:escrever`; as mensagens, `mensagens:ler`.
+
+```ts
+const { dados } = await e.conversas.listar({ atualizadoDesde: "2026-12-25T00:00:00-03:00" });
+for await (const m of e.historico.percorrerConversa(dados[0]!.id)) console.log(m.ticketId, m.texto); // ticketId pode ser null
+await e.mensagens.enviar({ whatsappId, destino: { conversaId }, conteudo: { texto: "Olá!" } }, { idempotencyKey });
+await e.conversas.atualizar(conversaId, { iaLigada: false }); // pausa a IA só nesta conversa
+```
+
+Nos webhooks, `mensagem.recebida` e `mensagem.enviada` trazem `conversaId`, e `ticketId` é nulo em empresa sem atendimento. `contextoMensagem(evento)` devolve `null` nesse caso; use `contextoMensagemConversa(evento)` para tratar os dois. `conversa.criada` e `conversa.atualizada` têm `contextoConversa(evento)`. Quando duas conversas são unificadas, sai `conversa.atualizada` com `unificadaEmId`, e `conversas.obter` com o id antigo devolve a que ficou.
+
+Na API oficial da Meta só se envia texto livre até 24 h depois da última mensagem do cliente: fora disso, 422 `ERR_JANELA_FECHADA`.
 
 ### Campos personalizados e grupos (API 1.20)
 

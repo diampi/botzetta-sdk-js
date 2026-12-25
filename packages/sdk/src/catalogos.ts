@@ -18,6 +18,8 @@ export {
   contextoAppResponsavel,
   contextoPlanoAlterado,
   contextoMensagem,
+  contextoMensagemConversa,
+  contextoConversa,
   ehEventoApp,
   type Evento,
   type EventoApp,
@@ -31,5 +33,8 @@ export {
   type ContextoAppResponsavel,
   type ContextoPlanoAlterado,
   type MotivoAppResponsavel,
-  type ContextoMensagem
+  type ContextoMensagem,
+  type ContextoMensagemConversa,
+  type CampoConversa,
+  type ContextoConversa
 } from "./eventos";

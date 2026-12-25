@@ -29,6 +29,10 @@ export const CATALOGO_EVENTOS = {
   "ticket.fechado": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "Ticket fechado" },
   /** 1.24: o app responsável pela conversa mudou (um app assumiu ou liberou, o atendente assumiu ou o ticket fechou). Veja `contextoAppResponsavel`. */
   "ticket.app-responsavel-alterado": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "App responsável pela conversa mudou" },
+  /** 1.46 */
+  "conversa.criada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa criada" },
+  /** 1.46: mudou a IA, o app responsável ou a pessoa, ou a conversa foi unificada. Mensagem nova não gera. Veja `contextoConversa`. */
+  "conversa.atualizada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa atualizada" },
   "mensagem.recebida": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem recebida do contato" },
   "mensagem.enviada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem enviada ao contato" }
 } as const satisfies Record<string, { escopo: string | null; recursoTipo: string; rotulo: string }>;
@@ -226,22 +230,90 @@ export interface ContextoMensagem {
   iaDesativada?: boolean;
   /** 1.33, só `mensagem.recebida`: pessoa do ticket (senão do contato); null = sem pessoa. */
   pessoaId?: number | null;
+  /** 1.46 */
+  conversaId?: number;
 }
 
-/** Devolve o contexto tipado de `mensagem.recebida`/`mensagem.enviada`; `null` nos demais casos. */
+/** 1.46: como `ContextoMensagem`, mas pela conversa: `ticketId` é null em empresa sem atendimento. */
+export type ContextoMensagemConversa = Omit<ContextoMensagem, "ticketId" | "conversaId"> & {
+  conversaId: number;
+  ticketId: number | null;
+};
+
+const numeroOuNulo = (v: unknown) => (typeof v === "number" ? v : null);
+
+/**
+ * Devolve o contexto tipado de `mensagem.recebida`/`mensagem.enviada`; `null` nos demais casos e (1.46) quando a mensagem
+ * não tem ticket (empresa sem atendimento). Para atender também essas empresas, use `contextoMensagemConversa`.
+ */
 export function contextoMensagem(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoMensagem | null {
   const c = evento.contexto;
   if ((evento.evento !== "mensagem.recebida" && evento.evento !== "mensagem.enviada") || !c) return null;
   if (typeof c.ticketId !== "number") return null;
-  const num = (v: unknown) => (typeof v === "number" ? v : null);
+  return lerContextoMensagem(c, c.ticketId);
+}
+
+/**
+ * 1.46: contexto de `mensagem.recebida`/`mensagem.enviada` pela conversa, com ou sem ticket; `null` nos demais casos,
+ * inclusive em evento de núcleo anterior à 1.46 (sem `conversaId`).
+ */
+export function contextoMensagemConversa(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoMensagemConversa | null {
+  const c = evento.contexto;
+  if ((evento.evento !== "mensagem.recebida" && evento.evento !== "mensagem.enviada") || !c) return null;
+  if (typeof c.conversaId !== "number") return null;
+  return { ...lerContextoMensagem(c, 0), conversaId: c.conversaId, ticketId: numeroOuNulo(c.ticketId) };
+}
+
+/** 1.46: o que mudou em `conversa.atualizada`. Versões novas podem acrescentar nomes. */
+export type CampoConversa = "iaLigada" | "appResponsavel" | "pessoaId" | "unificada";
+
+/** Contexto de `conversa.criada`/`conversa.atualizada` (1.46). A conversa está em `recurso.id`. */
+export interface ContextoConversa {
+  conexaoId: number | null;
+  contatoId: number | null;
+  pessoaId: number | null;
+  tipo: "individual" | "grupo";
+  /** Só em `conversa.atualizada` (em `conversa.criada` vem vazio). */
+  campos: CampoConversa[];
+  iaLigada?: boolean;
+  appResponsavel?: string | null;
+  appResponsavelAnterior?: string | null;
+  /** Com `unificada` em `campos`: id da conversa que ficou no lugar desta. */
+  unificadaEmId?: number | null;
+}
+
+/** Devolve o contexto tipado de `conversa.criada`/`conversa.atualizada` (API 1.46 ou mais nova); `null` nos demais casos. */
+export function contextoConversa(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoConversa | null {
+  const c = evento.contexto;
+  if ((evento.evento !== "conversa.criada" && evento.evento !== "conversa.atualizada") || !c) return null;
+  if (c.tipo !== "individual" && c.tipo !== "grupo") return null;
+  const texto = (v: unknown) => (typeof v === "string" ? v : null);
+  const campos = Array.isArray(c.campos) ? (c.campos as unknown[]).filter((x): x is CampoConversa => typeof x === "string") : [];
+  const r: ContextoConversa = {
+    conexaoId: numeroOuNulo(c.conexaoId),
+    contatoId: numeroOuNulo(c.contatoId),
+    pessoaId: numeroOuNulo(c.pessoaId),
+    tipo: c.tipo,
+    campos
+  };
+  if (typeof c.iaLigada === "boolean") r.iaLigada = c.iaLigada;
+  if ("appResponsavel" in c) r.appResponsavel = texto(c.appResponsavel);
+  if ("appResponsavelAnterior" in c) r.appResponsavelAnterior = texto(c.appResponsavelAnterior);
+  if ("unificadaEmId" in c) r.unificadaEmId = numeroOuNulo(c.unificadaEmId);
+  return r;
+}
+
+function lerContextoMensagem(c: NonNullable<EventoWebhook["contexto"]>, ticketId: number): ContextoMensagem {
+  const num = numeroOuNulo;
   const txt = (v: unknown) => (typeof v === "string" ? v : null);
-  const r: ContextoMensagem = { ticketId: c.ticketId, contatoId: num(c.contatoId) };
+  const r: ContextoMensagem = { ticketId, contatoId: num(c.contatoId) };
   if ("whatsappId" in c) r.whatsappId = num(c.whatsappId);
   if ("ticketStatus" in c) r.ticketStatus = txt(c.ticketStatus);
   if ("appResponsavel" in c) r.appResponsavel = txt(c.appResponsavel);
   if (typeof c.primeiraMensagem === "boolean") r.primeiraMensagem = c.primeiraMensagem;
   if (typeof c.iaDesativada === "boolean") r.iaDesativada = c.iaDesativada;
   if ("pessoaId" in c) r.pessoaId = num(c.pessoaId);
+  if (typeof c.conversaId === "number") r.conversaId = c.conversaId;
   return r;
 }
 

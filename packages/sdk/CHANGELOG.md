@@ -1,5 +1,12 @@
 # @botzetta/sdk
 
+## 2.9.0
+
+### Minor Changes
+
+- Conversas (API 1.46): `conversas.listar(filtros?)`, `obter(id)`, `atualizar(id, { iaLigada?, pessoaId? })` e, só para app interno, `assumir(id)` e `liberar(id)`; `historico.daConversa(id)` e `historico.percorrerConversa(id)`; `mensagens.enviar` aceita `destino: { conversaId }`. Escopos novos `conversas:ler` e `conversas:escrever`. Eventos novos `conversa.criada` e `conversa.atualizada`, com `contextoConversa(evento)`.
+- Empresa sem atendimento: mensagem pode não ter ticket. `mensagem.recebida` e `mensagem.enviada` ganham `conversaId`, e o `ticketId` vem nulo nessas empresas. `contextoMensagem(evento)` continua devolvendo `null` quando não há ticket: um app que só conhece tickets ignora o evento. Para atender também essas empresas, use `contextoMensagemConversa(evento)`. Em `mensagens.enviar`, a resposta traz `conversaId` e, se você pediu `ticket.abrir`, `ticket: null`.
+
 ## 2.8.0
 
 ### Minor Changes

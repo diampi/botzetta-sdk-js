@@ -1,0 +1,49 @@
+// API 1.46: conversas da empresa (a troca com um cliente ou grupo em uma conexão), com ou sem ticket.
+import type { Mensagem } from "./tipos";
+
+export type TipoConversa = "individual" | "grupo";
+
+export interface Conversa {
+  id: number;
+  /** O mesmo id de `Whatsapp`; null = a conexão foi removida (a conversa só é lida). */
+  conexaoId: number | null;
+  /** Canal da conversa, como o `canal` de `Whatsapp` (ex.: `whatsapp`). */
+  canal: string;
+  tipo: TipoConversa;
+  nome: string | null;
+  contatoId: number | null;
+  pessoaId: number | null;
+  /** A IA responde nesta conversa. Grupo: sempre `false`. */
+  iaLigada: boolean;
+  /** Slug do app que atende; null = nenhum. */
+  appResponsavel: string | null;
+  /** Ticket em aberto da conversa; null = não há (sempre null em empresa sem atendimento). */
+  ticketId: number | null;
+  /** A conexão foi removida: enviar, assumir e alterar → 409 ERR_CONVERSA_SOMENTE_LEITURA. */
+  somenteLeitura: boolean;
+  ultimaMensagemEm: string | null;
+  criadoEm: string;
+  atualizadoEm: string;
+}
+
+export interface ListarConversasParams {
+  conexaoId?: number;
+  contatoId?: number;
+  pessoaId?: number;
+  tipo?: TipoConversa;
+  /** Data e hora ISO 8601 com fuso: só as conversas alteradas desde então. */
+  atualizadoDesde?: string;
+  pagina?: number;
+  porPagina?: number;
+}
+
+/** Só o que vier muda; ao menos um campo. */
+export interface DadosConversa {
+  /** Liga ou pausa a IA só nesta conversa. Grupo → 400. */
+  iaLigada?: boolean;
+  /** Vincula o contato da conversa a uma pessoa (null desvincula). Exige também `pessoas:escrever`. */
+  pessoaId?: number | null;
+}
+
+/** Mensagem lida pela conversa: `ticketId` é null quando ela nasceu sem ticket. */
+export type MensagemConversa = Omit<Mensagem, "ticketId"> & { conversaId: number; ticketId: number | null };

@@ -31,7 +31,10 @@ export const ESCOPOS = [
   "whatsapps:credenciais",
   // API 1.45.0 ("filas:ler" continua como nome obsoleto de "departamentos:ler")
   "departamentos:ler",
-  "departamentos:escrever"
+  "departamentos:escrever",
+  // API 1.46.0
+  "conversas:ler",
+  "conversas:escrever"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -76,6 +79,14 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "departamentos:ler": { rotulo: "Ver os departamentos, os horários e os usuários de cada um", risco: "baixo" },
   "departamentos:escrever": {
     rotulo: "Criar, editar e excluir departamentos e definir os usuários de cada um",
+    risco: "alto"
+  },
+  "conversas:ler": {
+    rotulo: "Ver as conversas da empresa: com quem, em qual conexão e se a IA está ligada",
+    risco: "alto"
+  },
+  "conversas:escrever": {
+    rotulo: "Ligar ou pausar a IA de uma conversa, assumir e liberar o atendimento dela e vincular a uma pessoa",
     risco: "alto"
   }
 };
