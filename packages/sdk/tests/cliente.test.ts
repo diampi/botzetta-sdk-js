@@ -563,6 +563,38 @@ describe("criarCliente: API 1.6", () => {
     expect(() => e.apps.chamar("agendamentos", 1, "GET", "a?b=1")).toThrow(/Caminho/);
   });
 
+  it("gateway dos apps: token da instalação, erros tipados e repetição segura do POST", async () => {
+    const e = cliente().empresa(3);
+    nucleo.quando("GET", "/plataforma/apps/agendamentos/v1/agendamentos", () => ({ dados: [{ id: 9 }] }));
+    expect(await e.apps.chamar("agendamentos", 1, "GET", "agendamentos")).toEqual({ dados: [{ id: 9 }] });
+    expect(ultima().headers.authorization).toBe("Bearer acesso-empresa-3");
+
+    for (const [status, codigo, tentarDeNovo] of [
+      [404, "ERR_API_APP_INEXISTENTE", false],
+      [404, "ERR_ROTA_INEXISTENTE", false],
+      [403, "ERR_ATOR_NAO_PERMITIDO", false],
+      [403, "ERR_APP_NAO_HABILITADO", false],
+      [502, "ERR_APP_FALHOU", true],
+      [504, "ERR_APP_TEMPO_ESGOTADO", true]
+    ] as const) {
+      nucleo.quando("POST", "/plataforma/apps/agendamentos/v1/erro", () => ({ status, corpo: { error: codigo, message: "falhou" } }));
+      const erro = await e.apps.chamar("agendamentos", 1, "POST", "erro").catch((x: unknown) => x);
+      expect(erro).toBeInstanceOf(NucleoErro);
+      expect(erro).toMatchObject({ codigo, status, tentarDeNovo });
+    }
+
+    // Com Idempotency-Key, o 5xx é repetido com a mesma chave; sem ela, o POST sai uma vez só.
+    const chaves: unknown[] = [];
+    nucleo.quando("POST", "/plataforma/apps/agendamentos/v1/agendamentos", req => {
+      chaves.push(req.headers["idempotency-key"]);
+      return chaves.length === 2 ? { id: 9 } : { status: 502, corpo: { error: "ERR_APP_FALHOU", message: "falhou" } };
+    });
+    expect(await e.apps.chamar("agendamentos", 1, "POST", "agendamentos", { corpo: {}, idempotencyKey: "ag1" })).toEqual({ id: 9 });
+    expect(chaves).toEqual(["ag1", "ag1"]);
+    await expect(e.apps.chamar("agendamentos", 1, "POST", "agendamentos", { corpo: {} })).rejects.toMatchObject({ codigo: "ERR_APP_FALHOU" });
+    expect(chaves).toEqual(["ag1", "ag1", undefined]);
+  });
+
   it("1.43: plano contratado do app", async () => {
     const plano = {
       origem: "contrato",
