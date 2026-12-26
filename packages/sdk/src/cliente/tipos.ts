@@ -208,10 +208,12 @@ export interface Contato {
   canal?: string;
   /** 1.47: a conexão por onde o contato chegou. */
   whatsappId?: number | null;
+  aceitaAudio?: boolean; // 1.48: falso = recusar áudio deste contato
 }
 
 export interface ListarContatosParams {
   ids?: number[];
+  tags?: number[]; // 1.48: com qualquer uma destas tags
   busca?: string;
   /** 1.18: só os canais vinculados a esta pessoa (pessoa de outra empresa: lista vazia). */
   pessoaId?: number;
@@ -223,6 +225,9 @@ export interface Usuario {
   id: number;
   nome: string;
   perfil: string;
+  online?: boolean; // 1.48: com o Botzetta aberto agora
+  conexaoPadraoId?: number | null; // 1.48
+  despedida?: string | null; // 1.48: mensagem de despedida própria
 }
 
 export interface EnviarMensagem {
@@ -234,7 +239,7 @@ export interface EnviarMensagem {
    * conexão dela, senão 400), sem `ticket` nem `assinarComoUsuarioId`.
    */
   destino: { pessoaId: number } | { numero: string } | { contatoId: number } | { conversaId: number };
-  conteudo: {
+  conteudo: import("./tiposMensagens").ConteudoExtra & {
     texto?: string | null;
     parametros?: Record<string, string | number> | null;
     /** No máximo 1 mídia. */
@@ -270,7 +275,7 @@ export interface MensagemEnviada {
   status: "enviada";
   /** 1.1: ticket usado quando `ticket.abrir` (com { contatoId } ou, desde 1.16, { pessoaId }). */
   ticketId?: number | null;
-  /** 1.46: conversa em que a mensagem foi gravada; só em empresa sem atendimento. */
+  /** 1.46: conversa em que a mensagem foi gravada. */
   conversaId?: number;
   /** 1.46: null = `ticket.abrir` foi pedido, mas a empresa não tem atendimento. */
   ticket?: null;
@@ -356,6 +361,7 @@ export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
 export type * from "./tiposCanais"; // 1.47: canal trazido por um app
+export type * from "./tiposMensagens"; // 1.48
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
 export type * from "./tiposDepartamentos"; // 1.45: departamentos
 export type * from "./tiposMidias"; // 1.40: mídia com origem e entidade
@@ -517,6 +523,8 @@ export interface Mensagem {
   editada: boolean;
   encaminhada: boolean;
   citadaId: number | null;
+  apagada?: boolean; // 1.48: só vem true com `incluirApagadas`
+  localizacao?: import("./tiposMensagens").LocalizacaoMensagem | null; // 1.48
   criadoEm: string;
 }
 

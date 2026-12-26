@@ -33,6 +33,8 @@ export const CATALOGO_EVENTOS = {
   "conversa.criada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa criada" },
   /** 1.46: mudou a IA, o app responsável ou a pessoa, ou a conversa foi unificada. Mensagem nova não gera. Veja `contextoConversa`. */
   "conversa.atualizada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa atualizada" },
+  /** 1.48: ligação perdida, gravada na conversa. Veja `contextoLigacao`. */
+  "conversa.ligacao-recebida": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Ligação recebida e não atendida" },
   "mensagem.recebida": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem recebida do contato" },
   "mensagem.enviada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem enviada ao contato" }
 } as const satisfies Record<string, { escopo: string | null; recursoTipo: string; rotulo: string }>;
@@ -65,7 +67,7 @@ export function ehEventoApp(evento: string): evento is EventoApp {
  * 1.34: evento do catálogo publicado por um app interno da Botzetta em vez do núcleo. Quem recebe não percebe a
  * diferença: nome, `recurso.tipo` e `contexto` são os mesmos.
  */
-export type EventoNucleoDeApp = Extract<Evento, `oportunidade.${string}`>;
+export type EventoNucleoDeApp = Extract<Evento, `oportunidade.${string}` | `ticket.${string}`>;
 
 /** Corpo do POST (versão 1). Deduplique pelo `id`: a entrega é "pelo menos uma vez" e sem ordem garantida. */
 export interface EventoWebhook {
@@ -232,6 +234,26 @@ export interface ContextoMensagem {
   pessoaId?: number | null;
   /** 1.46 */
   conversaId?: number;
+  /** 1.48, só `mensagem.enviada` gravada sem ticket no núcleo. */
+  origem?: OrigemMensagem;
+}
+
+/** 1.48: por onde a mensagem saiu: o celular da empresa, a API ou uma tela do Botzetta. Versões novas podem acrescentar. */
+export type OrigemMensagem = "celular" | "api" | "tela";
+
+/** Contexto de `conversa.ligacao-recebida` (1.48). A conversa está em `recurso.id`. */
+export interface ContextoLigacao {
+  conexaoId: number | null;
+  contatoId: number | null;
+  /** O registro da ligação no histórico (`tipo: "call_log"`). */
+  mensagemId: number | null;
+}
+
+/** Devolve o contexto tipado de `conversa.ligacao-recebida` (API 1.48 ou mais nova); `null` nos demais casos. */
+export function contextoLigacao(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoLigacao | null {
+  const c = evento.contexto;
+  if (evento.evento !== "conversa.ligacao-recebida" || !c) return null;
+  return { conexaoId: numeroOuNulo(c.conexaoId), contatoId: numeroOuNulo(c.contatoId), mensagemId: numeroOuNulo(c.mensagemId) };
 }
 
 /** 1.46: como `ContextoMensagem`, mas pela conversa: `ticketId` é null em empresa sem atendimento. */
@@ -314,6 +336,7 @@ function lerContextoMensagem(c: NonNullable<EventoWebhook["contexto"]>, ticketId
   if (typeof c.iaDesativada === "boolean") r.iaDesativada = c.iaDesativada;
   if ("pessoaId" in c) r.pessoaId = num(c.pessoaId);
   if (typeof c.conversaId === "number") r.conversaId = c.conversaId;
+  if (typeof c.origem === "string") r.origem = c.origem as OrigemMensagem;
   return r;
 }
 

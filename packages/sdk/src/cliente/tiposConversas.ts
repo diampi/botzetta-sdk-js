@@ -37,6 +37,12 @@ export interface ListarConversasParams {
   porPagina?: number;
 }
 
+/** 1.48: `conversas.criar`. */
+export interface CriarConversa {
+  conexaoId: number;
+  contatoId: number;
+}
+
 /** Só o que vier muda; ao menos um campo. */
 export interface DadosConversa {
   /** Liga ou pausa a IA só nesta conversa. Grupo → 400. */

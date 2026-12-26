@@ -1,5 +1,13 @@
 # @botzetta/sdk
 
+## 2.11.0
+
+### Minor Changes
+
+- Mensagens (API 1.48): em `mensagens.enviar`, `conteudo` aceita `citadaId` (responder citando), `cartaoContatoId` (cartão de contato) e `encaminharId`. Novos `mensagens.buscar`, `editar` (até 15 min) e `apagar`. `historico.daConversa` aceita `incluirApagadas` (só app interno), e cada mensagem traz `apagada` e `localizacao`.
+- Conversas (API 1.48): `conversas.criar({ conexaoId, contatoId })` e `marcarLida(id)`. Evento novo `conversa.ligacao-recebida`, com `contextoLigacao(evento)`. `mensagem.enviada` pode trazer `origem` (`celular`, `api` ou `tela`).
+- `Usuario` ganha `online`, `conexaoPadraoId` e `despedida`; `Contato`, `aceitaAudio`; `contatos.listar` filtra por `tags`.
+
 ## 2.10.0
 
 ### Minor Changes

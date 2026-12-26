@@ -222,6 +222,17 @@ Na API oficial da Meta só se envia texto livre até 24 h depois da última mens
 
 A conversa também pode vir de um canal que não é o WhatsApp: olhe o campo `canal`. Nessas conexões não há número de telefone, então envie por `conversaId`, `contatoId` ou `pessoaId`; destino `{ numero }` responde 422 `ERR_CANAL_NAO_SUPORTADO`, e uma pessoa que nunca escreveu por aquele canal, 422 `ERR_DESTINO_SEM_CANAL`. `canais.*` (`canais:receber`, API 1.47) é só para app interno.
 
+Desde a API 1.48, `conversas.criar` abre a conversa com quem ainda não falou pela conexão, e a mensagem pode citar, levar um cartão de contato ou encaminhar outra:
+
+```ts
+const conversa = await e.conversas.criar({ conexaoId, contatoId }, { idempotencyKey });
+await e.mensagens.enviar({ whatsappId: conexaoId, destino: { conversaId: conversa.id }, conteudo: { texto: "Combinado!", citadaId } }, { idempotencyKey });
+await e.mensagens.editar(mensagemId, "Combinado para sexta."); // até 15 min depois do envio
+await e.mensagens.apagar(mensagemId);
+```
+
+Nem todo canal faz tudo: o que ele não faz responde 422 `ERR_CANAL_NAO_SUPORTADO`.
+
 ### Campos personalizados e grupos (API 1.20)
 
 O app mantém as definições dos campos personalizados de pessoa e os grupos (seções da ficha) como a tela: criar e editar com `pessoas:escrever`, excluir com `pessoas:excluir`.

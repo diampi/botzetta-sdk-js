@@ -18,7 +18,8 @@ import type {
   IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
   CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa,
-  ConexaoCanal, MensagemDoCanal, SituacaoDoCanal
+  ConexaoCanal, MensagemDoCanal, SituacaoDoCanal, CriarConversa, BuscarMensagensParams, MensagemEncontrada,
+  HistoricoConversaParams, MensagemEditada
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -259,6 +260,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           listar: (p: ListarContatosParams = {}) =>
             get<Paginado<Contato>>("/contatos", {
               ids: lista(p.ids),
+              tags: lista(p.tags),
               busca: p.busca,
               pessoaId: p.pessoaId,
               pagina: p.pagina,
@@ -328,6 +330,13 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             }),
           /** Id de uma conversa que foi unificada a outra → devolve a que ficou (confira o `id`). */
           obter: (id: number) => get<Conversa>(`/conversas/${id}`),
+          /**
+           * 1.48, conversas:escrever e contatos:ler: a conversa deste contato nesta conexão, criada se faltar. Não manda nada
+           * ao cliente. Contato de outro canal → 422 ERR_DESTINO_SEM_CANAL.
+           */
+          criar: (dados: CriarConversa, o: { idempotencyKey: string }) => criar<Conversa>("/conversas", dados, o),
+          /** 1.48, conversas:escrever: marca as recebidas como lidas no Botzetta. O cliente não é avisado. */
+          marcarLida: (id: number) => escrever<void>("POST", `/conversas/${id}/lida`),
           atualizar: (id: number, dados: DadosConversa) => escrever<Conversa>("PATCH", `/conversas/${id}`, dados),
           /**
            * Só app interno (parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO). O app passa a atender a conversa; com ticket em
@@ -409,6 +418,15 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           /** idempotencyKey é obrigatório: repetir a chave nunca reenvia. */
           enviar: (p: EnviarMensagem, o: { idempotencyKey: string }) =>
             chamar<MensagemEnviada>("POST", "/mensagens", c, { corpo: p, idempotencyKey: o.idempotencyKey, repetivel: true }),
+          /** 1.48, mensagens:ler: ids das mensagens que contêm o texto, mais novas primeiro. */
+          buscar: (p: BuscarMensagensParams) => get<PaginaCursor<MensagemEncontrada>>("/mensagens", { ...p }),
+          /**
+           * 1.48, mensagens:enviar e conversas:ler: troca o texto de uma mensagem enviada há no máximo 15 min (depois → 409
+           * ERR_MENSAGEM_PRAZO_EDICAO). Canal que não edita → 422 ERR_CANAL_NAO_SUPORTADO.
+           */
+          editar: (id: number, texto: string) => escrever<MensagemEditada>("PATCH", `/mensagens/${id}`, { texto }),
+          /** 1.48, mesmos escopos: apaga para todos uma mensagem enviada pela empresa. Já apagada → 204. */
+          apagar: (id: number) => chamar<void>("DELETE", `/mensagens/${id}`, c, { repetivel: true }),
           /**
            * 1.26, tickets:escrever: grava a transcrição (ou o texto extraído) de uma mensagem RECEBIDA de áudio, imagem ou
            * documento. Nunca sobrescreve: já transcrita → devolve a atual sem mudar. Enviada ou outro tipo → 400.
@@ -454,7 +472,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         /**
          * 1.30, só app interno: publica um evento do `eventos[]` do próprio manifesto no barramento de webhooks.
          * Sinal só com ids (`contexto` sem texto livre). `eventoId` null = ninguém assina na empresa.
-         * Fora do manifesto → 403 ERR_EVENTO_NAO_DECLARADO. 1.34: `oportunidade.*` só pelo app `crm`; enquanto o núcleo
+         * Fora do manifesto → 403 ERR_EVENTO_NAO_DECLARADO. 1.34: `oportunidade.*` e, 1.48, `ticket.*` só pelo app `crm`; enquanto o núcleo
          * ainda publica esses eventos → 409 ERR_EVENTO_PUBLICADO_PELO_NUCLEO. Repetir a `idempotencyKey` nunca publica de novo.
          */
         eventos: {
@@ -729,7 +747,12 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           percorrerTicket: (ticketId: number, p: Omit<HistoricoParams, "cursor"> = {}) => percorrer(`/tickets/${ticketId}/mensagens`, p),
           percorrerContato: (contatoId: number, p: Omit<HistoricoParams, "cursor"> = {}) => percorrer(`/contatos/${contatoId}/mensagens`, p),
           /** 1.46, mensagens:ler: mensagens da conversa, com ou sem ticket. Notas internas nunca vêm. */
-          daConversa: (conversaId: number, p: HistoricoParams = {}) => historico<MensagemConversa>(`/conversas/${conversaId}/mensagens`)(p),
+          daConversa: (conversaId: number, p: HistoricoConversaParams = {}) =>
+            get<PaginaCursor<MensagemConversa>>(`/conversas/${conversaId}/mensagens`, {
+              cursor: p.cursor,
+              limite: p.limite,
+              incluirApagadas: p.incluirApagadas ? "true" : undefined
+            }),
           percorrerConversa: (conversaId: number, p: Omit<HistoricoParams, "cursor"> = {}) =>
             percorrer<MensagemConversa>(`/conversas/${conversaId}/mensagens`, p)
         }

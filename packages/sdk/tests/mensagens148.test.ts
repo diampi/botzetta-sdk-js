@@ -1,0 +1,63 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { contextoLigacao, contextoMensagemConversa, criarCliente, type ArmazenamentoTokens } from "../src";
+import { criarNucleoFalso, type NucleoFalso } from "./nucleoFalso";
+import { chaveTeste } from "./chaveTeste";
+
+let nucleo: NucleoFalso;
+beforeAll(async () => {
+  nucleo = await criarNucleoFalso();
+});
+afterAll(() => nucleo.fechar());
+beforeEach(() => nucleo.limpar());
+
+const instalacoes: ArmazenamentoTokens = {
+  obter: async companyId => ({
+    accessToken: "acesso", refreshToken: "refresh", expiraEm: new Date(Date.now() + 3_600_000), escopos: [], companyId, instalacaoId: companyId
+  }),
+  salvar: async () => undefined
+};
+const e = () => criarCliente({ url: nucleo.url, clientId: "c", chave: chaveTeste, timeoutMs: 2000, tokensInstalacao: instalacoes }).empresa(3);
+const ultima = () => nucleo.chamadas.at(-1)!;
+
+describe("criarCliente: API 1.48", () => {
+  it("conversas: criar leva a chave de idempotência; marcarLida não tem corpo de resposta", async () => {
+    nucleo.quando("POST", "/conversas", () => ({ status: 201, corpo: { id: 9 } }));
+    nucleo.quando("POST", "/conversas/:id/lida", () => ({ status: 204 }));
+    expect((await e().conversas.criar({ conexaoId: 1, contatoId: 2 }, { idempotencyKey: "k1" })).id).toBe(9);
+    expect(ultima().corpo).toEqual({ conexaoId: 1, contatoId: 2 });
+    expect(ultima().headers["idempotency-key"]).toBe("k1");
+    await e().conversas.marcarLida(9);
+    expect(ultima().caminho).toBe("/conversas/9/lida");
+  });
+
+  it("mensagens: buscar, editar e apagar", async () => {
+    nucleo.quando("GET", "/mensagens", () => ({ dados: [{ id: 5, conversaId: 9, criadoEm: "2026-12-26T00:00:00.000Z" }], proximoCursor: null }));
+    nucleo.quando("PATCH", "/mensagens/:id", () => ({ status: 200, corpo: { id: 5, texto: "novo", editada: true } }));
+    nucleo.quando("DELETE", "/mensagens/:id", () => ({ status: 204 }));
+    expect((await e().mensagens.buscar({ busca: "boleto", limite: 500 })).dados[0]!.conversaId).toBe(9);
+    expect(ultima().consulta).toEqual({ busca: "boleto", limite: "500" });
+    expect((await e().mensagens.editar(5, "novo")).editada).toBe(true);
+    expect(ultima().corpo).toEqual({ texto: "novo" });
+    await e().mensagens.apagar(5);
+    expect(ultima().metodo).toBe("DELETE");
+  });
+
+  it("filtros: contatos por tag e histórico com apagadas", async () => {
+    nucleo.quando("GET", "/contatos", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
+    nucleo.quando("GET", "/conversas/:id/mensagens", () => ({ dados: [], proximoCursor: null }));
+    await e().contatos.listar({ tags: [4, 5] });
+    expect(ultima().consulta).toEqual({ tags: "4,5" });
+    await e().historico.daConversa(9, { incluirApagadas: true });
+    expect(ultima().consulta).toEqual({ incluirApagadas: "true" });
+    await e().historico.daConversa(9);
+    expect(ultima().consulta).toEqual({});
+  });
+
+  it("contexto da ligação e origem da mensagem", () => {
+    const ligacao = { evento: "conversa.ligacao-recebida" as const, contexto: { conexaoId: 1, contatoId: 2, mensagemId: 3 } };
+    expect(contextoLigacao(ligacao)).toEqual({ conexaoId: 1, contatoId: 2, mensagemId: 3 });
+    expect(contextoLigacao({ evento: "conversa.criada", contexto: {} })).toBeNull();
+    const m = contextoMensagemConversa({ evento: "mensagem.enviada", contexto: { conversaId: 9, ticketId: null, contatoId: 2, origem: "celular" } });
+    expect(m).toMatchObject({ conversaId: 9, ticketId: null, origem: "celular" });
+  });
+});

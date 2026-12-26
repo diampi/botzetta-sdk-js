@@ -88,7 +88,7 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
     risco: "alto"
   },
   "conversas:escrever": {
-    rotulo: "Ligar ou pausar a IA de uma conversa, assumir e liberar o atendimento dela e vincular a uma pessoa",
+    rotulo: "Abrir uma conversa com um contato, ligar ou pausar a IA, marcar como lida, assumir e liberar o atendimento e vincular a uma pessoa",
     risco: "alto"
   },
   "canais:receber": {
