@@ -6,11 +6,14 @@ import {
   type CodigoErroFrame,
   type ContextoFrame,
   type Envelope,
+  type ExtensaoDisponivel,
   type ExtensaoDoFrame,
   type ExtensaoTicket,
   type MetodoFrame,
   type RecursoFrame,
+  type SinalTempoReal,
   type Tema,
+  type TicketDaExtensao,
   type TipoToast
 } from "./protocolo";
 
@@ -121,6 +124,27 @@ export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
    * topo quando o usuário clica no escuro do host. Devolve a função que desliga. Sem suporte do host, não faz nada.
    */
   observarSobreposicoes(opcoes?: OpcoesSobreposicoes): () => void;
+  /**
+   * Sinais em tempo real que o host repassa: os eventos do próprio app e `nucleo:conversa`. Só em tela inteira de app
+   * interno da Botzetta; sem suporte (`suporta("tempo-real")`), nunca chama `fn`.
+   */
+  aoReceberTempoReal(fn: (sinal: SinalTempoReal) => void): () => void;
+  /**
+   * A conexão em tempo real do host caiu (`false`) ou voltou (`true`). Sinais podem ter se perdido no intervalo:
+   * ao voltar, recarregue. Chama `fn` na hora com o último estado informado pelo host, se houver.
+   */
+  aoMudarConexao(fn: (conectado: boolean) => void): () => void;
+  /** Extensões "ticket.acoes" dos apps instalados que este usuário pode usar. Só em app interno; sem suporte, rejeita com `ERR_FRAME_METODO`. */
+  listarExtensoesTicket(): Promise<ExtensaoDisponivel[]>;
+  /** Abre uma extensão da lista num diálogo do host e resolve quando ela fecha. `ticket` leva só ids. */
+  abrirExtensaoTicket(opcoes: { app: string; id: string; ticket: TicketDaExtensao }): Promise<{ fechada: true }>;
+  /**
+   * Abre os dados do contato num diálogo do host (editar, bloquear, vincular a uma pessoa) e resolve quando ele fecha.
+   * Com `ocultarNumero`, o diálogo não mostra o telefone. Só em app interno; sem suporte, rejeita como acima.
+   */
+  abrirFichaContato(opcoes: { contatoId: number; ocultarNumero?: boolean }): Promise<ResultadoDialogo>;
+  /** Abre o cadastro de contato do host. Resolve `null` se o usuário desistir. Só em app interno; sem suporte, rejeita como acima. */
+  criarContato(opcoes?: { telefone?: string }): Promise<{ contatoId: number } | null>;
   /** O usuário clicou no escuro do host ou apertou Esc nele: feche o modal do topo. */
   aoFecharSobreposicao(fn: () => void): () => void;
   aoMudarTema(fn: (tema: Tema) => void): () => void;
@@ -181,6 +205,9 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
   const ouvintesToken = new Set<(t: string) => void>();
   const ouvintesSobreposicao = new Set<() => void>();
   const observadores = new Set<() => void>();
+  const ouvintesTempoReal = new Set<(s: SinalTempoReal) => void>();
+  const ouvintesConexao = new Set<(c: boolean) => void>();
+  let conectado: boolean | null = null;
 
   return new Promise<ClienteFrame<E>>((resolver, rejeitar) => {
     const timerHandshake = setTimeout(() => {
@@ -313,6 +340,24 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
         observadores.add(desligar);
         return desligar;
       },
+      aoReceberTempoReal(fn) {
+        ouvintesTempoReal.add(fn);
+        return () => ouvintesTempoReal.delete(fn);
+      },
+      aoMudarConexao(fn) {
+        ouvintesConexao.add(fn);
+        if (conectado !== null) fn(conectado);
+        return () => ouvintesConexao.delete(fn);
+      },
+      async listarExtensoesTicket() {
+        if (!cliente.suporta("extensoes-ticket"))
+          throw new ErroFrame("ERR_FRAME_METODO", "este host não oferece listarExtensoesTicket a esta página");
+        return pedir<ExtensaoDisponivel[]>("listarExtensoesTicket");
+      },
+      abrirExtensaoTicket: o => pedirDialogo("extensoes-ticket", "abrirExtensaoTicket", { app: o.app, id: o.id, ticket: o.ticket }),
+      abrirFichaContato: o =>
+        pedirDialogo("ficha-contato", "abrirFichaContato", { contatoId: o.contatoId, ocultarNumero: o.ocultarNumero === true }),
+      criarContato: o => pedirDialogo("novo-contato", "criarContato", o?.telefone ? { telefone: o.telefone } : {}),
       aoFecharSobreposicao(fn) {
         ouvintesSobreposicao.add(fn);
         return () => ouvintesSobreposicao.delete(fn);
@@ -378,6 +423,16 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
           atualizarToken(ev.valor);
         } else if (ev?.nome === "sobreposicao-fechar") {
           ouvintesSobreposicao.forEach(fn => fn());
+        } else if (ev?.nome === "tempo-real") {
+          const v = ev.valor as { evento?: unknown; dados?: unknown } | null | undefined;
+          if (typeof v?.evento !== "string") return;
+          const sinal: SinalTempoReal = { evento: v.evento, dados: v.dados };
+          ouvintesTempoReal.forEach(fn => fn(sinal));
+        } else if (ev?.nome === "tempo-real-estado") {
+          const v = (ev.valor as { conectado?: unknown } | null | undefined)?.conectado;
+          if (typeof v !== "boolean" || v === conectado) return;
+          conectado = v;
+          ouvintesConexao.forEach(fn => fn(v));
         }
       }
     }

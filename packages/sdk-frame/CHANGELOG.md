@@ -1,5 +1,17 @@
 # @botzetta/sdk-frame
 
+## 1.5.0
+
+### Minor Changes
+
+- Recursos novos para a tela inteira de apps internos da Botzetta. Cada um tem o seu `suporta(...)`; sem suporte do host, os métodos rejeitam com `ERR_FRAME_METODO` sem enviar nada.
+  
+  - `aoReceberTempoReal(fn)` e `aoMudarConexao(fn)` (`"tempo-real"`): sinais em tempo real do app e estado da conexão. Só sinal: os dados vêm da sua API.
+  - `listarExtensoesTicket()` e `abrirExtensaoTicket({ app, id, ticket })` (`"extensoes-ticket"`): botões que os apps instalados oferecem no ticket.
+  - `abrirFichaContato({ contatoId, ocultarNumero? })` (`"ficha-contato"`) e `criarContato({ telefone? })` (`"novo-contato"`): diálogos de contato do host.
+  
+  Nada muda no código existente.
+
 ## 1.4.0
 
 ### Minor Changes

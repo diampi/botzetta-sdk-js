@@ -57,10 +57,14 @@ try {
 | `abrirDialogo({ caminho, titulo, tamanho? })` | Abre uma página do app num diálogo acima do host; resolve `{ mudou }` ao fechar. Só no card de `pessoa.ficha` (apps internos) |
 | `abrirFichaPessoa(id)` | Abre a ficha da pessoa num diálogo do host; resolve `{ mudou }` ao fechar (só em tela inteira de apps internos) |
 | `iniciarConversa({ telefone })` | Abre o diálogo "Nova conversa" do host; resolve `{ iniciada }` (só apps internos) |
+| `listarExtensoesTicket()`, `abrirExtensaoTicket({ app, id, ticket })` | Botões que os apps instalados oferecem no ticket e abertura de um deles num diálogo do host; resolve quando fecha (só apps internos, tela inteira) |
+| `abrirFichaContato({ contatoId, ocultarNumero? })` | Dados do contato num diálogo do host; resolve `{ mudou }` (só apps internos, tela inteira) |
+| `criarContato({ telefone? })` | Cadastro de contato do host; resolve `{ contatoId }` ou `null` (só apps internos, tela inteira) |
+| `aoReceberTempoReal(fn)`, `aoMudarConexao(fn)` | Sinais em tempo real do app e estado da conexão. Só sinal: leia os dados na sua API, e recarregue quando a conexão voltar (só apps internos, tela inteira) |
 | `observarSobreposicoes({ aoFechar? })` | Na tela inteira, escurece a página do host junto com os modais da sua página (veja "Modais" abaixo). Devolve a função que desliga |
 | `avisarSobreposicao(ativa)` | Avisa à mão que um modal abriu (`true`) ou fechou (`false`). Sem suporte do host, não faz nada |
 | `aoFecharSobreposicao(fn)` | O usuário clicou no escuro do host ou apertou Esc nele: feche o modal do topo |
-| `suporta(recurso)` | Se o host oferece a esta página `abrirDialogo` (`"dialogo"`), `abrirFichaPessoa` (`"ficha-pessoa"`), `iniciarConversa` (`"nova-conversa"`) ou o escurecimento (`"sobreposicao"`) |
+| `suporta(recurso)` | Se o host oferece a esta página `abrirDialogo` (`"dialogo"`), `abrirFichaPessoa` (`"ficha-pessoa"`), `iniciarConversa` (`"nova-conversa"`), o escurecimento (`"sobreposicao"`), `"tempo-real"`, `"extensoes-ticket"`, `"ficha-contato"` ou `"novo-contato"` |
 | `aoMudarTema(fn)` / `aoRenovarToken(fn)` | Ouvintes; devolvem a função que cancela |
 | `encerrar()` | Remove o listener de mensagens |
 

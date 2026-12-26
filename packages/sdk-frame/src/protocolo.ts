@@ -20,7 +20,11 @@ export type MetodoFrame =
   | "abrirDialogo"
   | "abrirFichaPessoa"
   | "iniciarConversa"
-  | "sobreposicao";
+  | "sobreposicao"
+  | "listarExtensoesTicket"
+  | "abrirExtensaoTicket"
+  | "abrirFichaContato"
+  | "criarContato";
 
 /**
  * Recursos opcionais do host (ver `ClienteFrame.suporta`).
@@ -28,8 +32,22 @@ export type MetodoFrame =
  * - "ficha-pessoa": aceita `abrirFichaPessoa`. Só vem quando o usuário pode ver pessoas.
  * - "nova-conversa": aceita `iniciarConversa`.
  * - "sobreposicao": aceita `sobreposicao` (escurecer a página do host com um modal aberto). Só na tela inteira.
+ *
+ * Só na tela inteira de app interno da Botzetta:
+ * - "tempo-real": o host repassa os sinais do app (`aoReceberTempoReal`).
+ * - "extensoes-ticket": aceita `listarExtensoesTicket` e `abrirExtensaoTicket`.
+ * - "ficha-contato": aceita `abrirFichaContato`. Só vem quando o usuário pode ver contatos.
+ * - "novo-contato": aceita `criarContato`. Só vem quando o usuário pode criar contatos.
  */
-export type RecursoFrame = "dialogo" | "ficha-pessoa" | "nova-conversa" | "sobreposicao";
+export type RecursoFrame =
+  | "dialogo"
+  | "ficha-pessoa"
+  | "nova-conversa"
+  | "sobreposicao"
+  | "tempo-real"
+  | "extensoes-ticket"
+  | "ficha-contato"
+  | "novo-contato";
 
 /**
  * Atributo que marca o overlay de um modal (ponha no overlay do seu modal; os componentes do Botzetta já põem).
@@ -56,6 +74,25 @@ export interface TicketDaExtensao {
   whatsappId?: number | null;
   filaId?: number | null;
   usuarioId?: number | null;
+}
+
+/** Botão que um app instalado oferece no ticket (`listarExtensoesTicket`). */
+export interface ExtensaoDisponivel {
+  /** Slug do app dono da extensão. */
+  app: string;
+  id: string;
+  titulo: string;
+  /** Nome do ícone (lucide), como no manifesto do app. */
+  icone: string;
+}
+
+/**
+ * Sinal repassado pelo host. `evento`: o nome declarado pelo app (sem prefixo) ou `nucleo:conversa`
+ * (`dados: { acao, conversaId }`). É só um sinal: leia os dados na sua API.
+ */
+export interface SinalTempoReal {
+  evento: string;
+  dados: unknown;
 }
 
 /** Pessoa da ficha aberta (extensão "pessoa.ficha"): só o id. O resto vem da API, com os escopos do app. */

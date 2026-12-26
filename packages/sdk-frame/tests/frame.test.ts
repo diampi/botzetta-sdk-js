@@ -389,3 +389,75 @@ describe("sobreposicao", () => {
     expect(pedidosSobreposicao()).toEqual([]);
   });
 });
+
+describe("recursos do atendimento (só app interno em tela inteira)", () => {
+  const TODOS = ["tempo-real", "extensoes-ticket", "ficha-contato", "novo-contato"];
+  const pedidos = () => enviados.filter(e => e.msg.tipo === "pedido").map(e => e.msg.dados);
+  const ticket = { id: 5, contatoId: 9 };
+
+  it("sem suporte, cada método rejeita sem enviar nada", async () => {
+    const c = await conectar();
+    for (const p of [
+      c.listarExtensoesTicket(),
+      c.abrirExtensaoTicket({ app: "agendamentos", id: "agendar", ticket }),
+      c.abrirFichaContato({ contatoId: 9 }),
+      c.criarContato()
+    ])
+      await expect(p).rejects.toMatchObject({ codigo: "ERR_FRAME_METODO" });
+    expect(pedidos()).toEqual([]);
+  });
+
+  it("extensões do ticket: lista e abre com ids", async () => {
+    const c = await conectar(contexto({ recursos: TODOS }));
+    const lista = c.listarExtensoesTicket();
+    const itens = [{ app: "agendamentos", id: "agendar", titulo: "Agendar mensagem", icone: "CalendarClock" }];
+    expect(responder({ ok: true, valor: itens }).dados.metodo).toBe("listarExtensoesTicket");
+    await expect(lista).resolves.toEqual(itens);
+    const abrir = c.abrirExtensaoTicket({ app: "agendamentos", id: "agendar", ticket });
+    expect(responder({ ok: true, valor: { fechada: true } }).dados).toEqual({
+      metodo: "abrirExtensaoTicket",
+      args: { app: "agendamentos", id: "agendar", ticket }
+    });
+    await expect(abrir).resolves.toEqual({ fechada: true });
+  });
+
+  it("ficha e cadastro de contato", async () => {
+    const c = await conectar(contexto({ recursos: TODOS }));
+    const ficha = c.abrirFichaContato({ contatoId: 9 });
+    expect(responder({ ok: true, valor: { mudou: true } }).dados.args).toEqual({ contatoId: 9, ocultarNumero: false });
+    await expect(ficha).resolves.toEqual({ mudou: true });
+    const novo = c.criarContato({ telefone: "11987650001" });
+    expect(responder({ ok: true, valor: { contatoId: 12 } }).dados.args).toEqual({ telefone: "11987650001" });
+    await expect(novo).resolves.toEqual({ contatoId: 12 });
+    const desistiu = c.criarContato();
+    responder({ ok: true, valor: null });
+    await expect(desistiu).resolves.toBeNull();
+  });
+
+  it("tempo real: repassa o sinal, ignora o malformado e para ao desligar", async () => {
+    const c = await conectar(contexto({ recursos: TODOS }));
+    const fn = vi.fn();
+    const desligar = c.aoReceberTempoReal(fn);
+    chegar(envelope("evento", { nome: "tempo-real", valor: { evento: "ticket", dados: { acao: "atualizado", id: 5 } } }));
+    chegar(envelope("evento", { nome: "tempo-real", valor: { dados: 1 } }));
+    chegar(envelope("evento", { nome: "tempo-real" }));
+    chegar(envelope("evento", { nome: "tempo-real", valor: { evento: "ticket", dados: 2 } }), "https://evil.example");
+    expect(fn.mock.calls).toEqual([[{ evento: "ticket", dados: { acao: "atualizado", id: 5 } }]]);
+    desligar();
+    chegar(envelope("evento", { nome: "tempo-real", valor: { evento: "ticket", dados: 3 } }));
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("conexão: só avisa quando muda, e quem chega depois recebe o último estado", async () => {
+    const c = await conectar(contexto({ recursos: TODOS }));
+    const fn = vi.fn();
+    c.aoMudarConexao(fn);
+    expect(fn).not.toHaveBeenCalled();
+    for (const conectado of [true, true, false, "sim", true])
+      chegar(envelope("evento", { nome: "tempo-real-estado", valor: { conectado } }));
+    expect(fn.mock.calls).toEqual([[true], [false], [true]]);
+    const depois = vi.fn();
+    c.aoMudarConexao(depois);
+    expect(depois).toHaveBeenCalledWith(true);
+  });
+});
