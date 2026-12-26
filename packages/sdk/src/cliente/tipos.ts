@@ -129,7 +129,8 @@ export interface PreviaAniversariantes {
 export interface Whatsapp {
   id: number;
   nome: string;
-  tipo: "baileys" | "meta" | string;
+  /** 1.47: `app` = canal trazido por um app; nunca é a conexão padrão e só alcança os contatos do próprio canal. */
+  tipo: "baileys" | "meta" | "app" | string;
   status: string;
   canal: string | null;
   padrao: boolean;
@@ -203,6 +204,10 @@ export interface Contato {
    * `contatos.desativarIa`/`contatos.reativarIa` (escopo tickets:escrever).
    */
   iaDesativada?: boolean;
+  /** 1.47: `whatsapp` ou o canal trazido por um app. Só no WhatsApp há `numero`. */
+  canal?: string;
+  /** 1.47: a conexão por onde o contato chegou. */
+  whatsappId?: number | null;
 }
 
 export interface ListarContatosParams {
@@ -350,6 +355,7 @@ export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença 
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
+export type * from "./tiposCanais"; // 1.47: canal trazido por um app
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
 export type * from "./tiposDepartamentos"; // 1.45: departamentos
 export type * from "./tiposMidias"; // 1.40: mídia com origem e entidade

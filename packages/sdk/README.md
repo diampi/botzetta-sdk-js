@@ -220,6 +220,8 @@ Nos webhooks, `mensagem.recebida` e `mensagem.enviada` trazem `conversaId`, e `t
 
 Na API oficial da Meta só se envia texto livre até 24 h depois da última mensagem do cliente: fora disso, 422 `ERR_JANELA_FECHADA`.
 
+A conversa também pode vir de um canal que não é o WhatsApp: olhe o campo `canal`. Nessas conexões não há número de telefone, então envie por `conversaId`, `contatoId` ou `pessoaId`; destino `{ numero }` responde 422 `ERR_CANAL_NAO_SUPORTADO`, e uma pessoa que nunca escreveu por aquele canal, 422 `ERR_DESTINO_SEM_CANAL`. `canais.*` (`canais:receber`, API 1.47) é só para app interno.
+
 ### Campos personalizados e grupos (API 1.20)
 
 O app mantém as definições dos campos personalizados de pessoa e os grupos (seções da ficha) como a tela: criar e editar com `pessoas:escrever`, excluir com `pessoas:excluir`.

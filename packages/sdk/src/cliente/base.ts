@@ -17,7 +17,8 @@ import type {
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
   IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
-  CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa
+  CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa,
+  ConexaoCanal, MensagemDoCanal, SituacaoDoCanal
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -336,6 +337,25 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           assumir: (id: number) => escrever<Conversa>("POST", `/conversas/${id}/assumir`),
           /** Só app interno. Idempotente; de outro app → 409. */
           liberar: (id: number) => escrever<Conversa>("POST", `/conversas/${id}/liberar`)
+        },
+        /**
+         * 1.47, canais:receber — só app interno que declara `canal` no manifesto. Só as conexões do canal do próprio app:
+         * qualquer outra responde 404.
+         */
+        canais: {
+          conexoes: () => get<{ dados: ConexaoCanal[] }>("/canais/conexoes"),
+          /** Informa que a conexão caiu ou voltou (ex.: credencial revogada). `motivo` aparece para quem administra. */
+          atualizarConexao: (conexaoId: number, dados: { status: "conectada" | "desconectada"; motivo?: string }) =>
+            escrever<ConexaoCanal>("PATCH", `/canais/conexoes/${conexaoId}`, dados),
+          /**
+           * Entrega uma mensagem do cliente. Repetir é seguro: a mesma mensagem da mesma conversa entra uma vez. Só avance a
+           * leitura no provedor depois desta resposta.
+           */
+          receber: (conexaoId: number, mensagem: MensagemDoCanal) =>
+            escrever<{ aceita: true }>("POST", `/canais/conexoes/${conexaoId}/mensagens`, mensagem),
+          /** Situação de uma mensagem enviada pela Ação `canal-enviar`. Idempotente. */
+          situacao: (conexaoId: number, dados: SituacaoDoCanal) =>
+            escrever<{ aceita: true }>("POST", `/canais/conexoes/${conexaoId}/situacoes`, dados)
         },
         /** @deprecated 1.45: use `departamentos`. */
         filas: { listar: () => get<{ dados: Fila[] }>("/filas") },

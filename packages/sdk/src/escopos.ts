@@ -34,7 +34,9 @@ export const ESCOPOS = [
   "departamentos:escrever",
   // API 1.46.0
   "conversas:ler",
-  "conversas:escrever"
+  "conversas:escrever",
+  // API 1.47.0 (só app interno: veja ESCOPOS_SO_INTERNO)
+  "canais:receber"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -88,6 +90,10 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "conversas:escrever": {
     rotulo: "Ligar ou pausar a IA de uma conversa, assumir e liberar o atendimento dela e vincular a uma pessoa",
     risco: "alto"
+  },
+  "canais:receber": {
+    rotulo: "Trazer um canal de conversa: registrar as mensagens que os clientes mandam por ele e informar se as respostas chegaram",
+    risco: "alto"
   }
 };
 
@@ -101,4 +107,4 @@ export const ESCOPOS_SO_CHAVE: readonly Escopo[] = ["webhooks:ler", "webhooks:es
  * 1.25: escopos que só um app interno (da Botzetta) pode pedir no manifesto. O núcleo também recusa em
  * runtime qualquer token que não seja `servico` nas rotas desses escopos.
  */
-export const ESCOPOS_SO_INTERNO: readonly Escopo[] = ["integracoes:copiar", "whatsapps:credenciais"];
+export const ESCOPOS_SO_INTERNO: readonly Escopo[] = ["integracoes:copiar", "whatsapps:credenciais", "canais:receber"];

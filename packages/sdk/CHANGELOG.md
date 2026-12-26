@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.10.0
+
+### Minor Changes
+
+- Canais trazidos por um app (API 1.47, só app interno): `canais.conexoes()`, `atualizarConexao(id, dados)`, `receber(id, mensagem)` e `situacao(id, dados)`; escopo novo `canais:receber`. Para os outros apps, uma conversa pode ser de um canal que não é o WhatsApp: use `canal` e envie por `conversaId`, `contatoId` ou `pessoaId`. `Contato` ganha `canal` e `whatsappId` (a conexão por onde ele chegou).
+
 ## 2.9.0
 
 ### Minor Changes
