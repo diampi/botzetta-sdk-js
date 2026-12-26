@@ -240,6 +240,22 @@ const faltou = itens?.filter(i => !i.whatsappMensagemId); // o que não saiu; re
 
 Nem todo canal faz tudo: o que ele não faz responde 422 `ERR_CANAL_NAO_SUPORTADO`.
 
+### Métricas (API 1.49)
+
+`metricas` devolve totais e tempos da empresa, com `metricas:ler`. São ids e números: os nomes vêm de `usuarios`, `departamentos` e `whatsapps`.
+
+```ts
+const periodo = { de: "2026-11-01", ate: "2026-11-30" }; // dias inclusivos, no fuso devolvido em `fuso`; até 366 dias
+const { recebidas, enviadas } = await e.metricas.mensagens(periodo);
+const m = await e.metricas.atendimentos({ ...periodo, usuarioIds: [4, 9] });
+m.tempos.atendimentoMedioSeg; // null = nenhum atendimento terminado na amostra
+const { pontos } = await e.metricas.serie({ ...periodo, intervalo: "dia" });
+const { dados } = await e.metricas.itens({ ...periodo, status: ["closed"], porPagina: 1000 }); // exige também tickets:ler
+const { dados: equipe } = await e.usuarios.listar({ mesmaEquipeDe: 4 }); // usuarios:ler
+```
+
+`atendimentos` conta tickets; `passagens`, cada vez que um ticket passou por alguém. Consulta que demora demais responde 503 `ERR_CONSULTA_DEMORADA`: reduza o período. Muitas ao mesmo tempo respondem 429 com `Retry-After`.
+
 ### Campos personalizados e grupos (API 1.20)
 
 O app mantém as definições dos campos personalizados de pessoa e os grupos (seções da ficha) como a tela: criar e editar com `pessoas:escrever`, excluir com `pessoas:excluir`.

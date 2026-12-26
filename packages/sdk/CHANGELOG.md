@@ -1,5 +1,13 @@
 # @botzetta/sdk
 
+## 2.13.0
+
+### Minor Changes
+
+- Métricas (API 1.49): `metricas.mensagens`, `atendimentos`, `serie` e `itens`, com o escopo novo `metricas:ler`. Devolvem ids e números; `itens` exige também `tickets:ler`. Uma lista de filtro vazia responde 400, e nunca "todos". Essas chamadas não são repetidas sozinhas em erro.
+- `tickets.historico(id)` (API 1.49): por quem o ticket passou.
+- `usuarios.listar` (API 1.49) aceita `mesmaEquipeDe`, `ids` e `incluirExcluidos`.
+
 ## 2.12.0
 
 ### Minor Changes

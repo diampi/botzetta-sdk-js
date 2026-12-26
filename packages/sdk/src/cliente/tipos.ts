@@ -364,6 +364,7 @@ export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
 export type * from "./tiposCanais"; // 1.47: canal trazido por um app
 export type * from "./tiposMensagens"; // 1.48
+export type * from "./tiposMetricas"; // 1.49
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
 export type * from "./tiposDepartamentos"; // 1.45: departamentos
 export type * from "./tiposMidias"; // 1.40: mídia com origem e entidade

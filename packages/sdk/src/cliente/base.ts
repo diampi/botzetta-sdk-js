@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NucleoErro } from "../erros/NucleoErro";
 import { PREFIXO_API } from "../constantes";
 import { baseSegura } from "../url";
+import { criarMetricas, csv } from "./metricas";
 import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
   Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
@@ -19,7 +20,7 @@ import type {
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
   CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa,
   ConexaoCanal, MensagemDoCanal, SituacaoDoCanal, CriarConversa, BuscarMensagensParams, MensagemEncontrada,
-  HistoricoConversaParams, MensagemEditada, TranscricaoPedida
+  HistoricoConversaParams, MensagemEditada, TranscricaoPedida, EventoTicket, ListarUsuariosParams
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -414,8 +415,19 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         },
         usuarios: {
           obter: (id: number) => get<Usuario>(`/usuarios/${id}`),
-          listar: (p: { busca?: string } = {}) => get<{ dados: Usuario[] }>("/usuarios", { busca: p.busca })
+          listar: (p: ListarUsuariosParams = {}) =>
+            get<{ dados: Usuario[] }>("/usuarios", {
+              busca: p.busca,
+              mesmaEquipeDe: p.mesmaEquipeDe,
+              ids: csv(p.ids),
+              incluirExcluidos: p.incluirExcluidos ? "true" : undefined
+            })
         },
+        /**
+         * 1.49, metricas:ler: totais e tempos da empresa. Consulta pesada demais → 503 ERR_CONSULTA_DEMORADA (reduza o período);
+         * muitas ao mesmo tempo → 429 com Retry-After. Por isso os totais não são repetidos sozinhos.
+         */
+        metricas: criarMetricas((caminho, consulta) => chamar("GET", caminho, c, { consulta, repetivel: false })),
         mensagens: {
           /** idempotencyKey é obrigatório: repetir a chave nunca reenvia. */
           enviar: (p: EnviarMensagem, o: { idempotencyKey: string }) =>
@@ -644,6 +656,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         tickets: {
           listar: (p: ListarTicketsParams = {}) => get<Paginado<Ticket>>("/tickets", { ...p }),
           obter: (id: number) => get<Ticket>(`/tickets/${id}`),
+          /** 1.49, tickets:ler: por quem o ticket passou, do mais novo ao mais antigo (até 1000). */
+          historico: (id: number) => get<{ dados: EventoTicket[] }>(`/tickets/${id}/historico`),
           anotar: (id: number, texto: string, o: { idempotencyKey: string }) => criar<NotaTicket>(`/tickets/${id}/notas`, { texto }, o),
           transferir: (id: number, p: TransferirTicket, o: { idempotencyKey: string }) => criar<Ticket>(`/tickets/${id}/transferir`, p, o),
           /** Sem `enviarDespedida: true`, não manda mensagem ao cliente. */

@@ -36,7 +36,9 @@ export const ESCOPOS = [
   "conversas:ler",
   "conversas:escrever",
   // API 1.47.0 (só app interno: veja ESCOPOS_SO_INTERNO)
-  "canais:receber"
+  "canais:receber",
+  // API 1.49.0
+  "metricas:ler"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -94,7 +96,8 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "canais:receber": {
     rotulo: "Trazer um canal de conversa: registrar as mensagens que os clientes mandam por ele e informar se as respostas chegaram",
     risco: "alto"
-  }
+  },
+  "metricas:ler": { rotulo: "Ver totais e tempos de atendimento e de mensagens", risco: "medio" }
 };
 
 /**
