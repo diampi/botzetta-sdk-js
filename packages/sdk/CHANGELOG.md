@@ -1,5 +1,13 @@
 # @botzetta/sdk
 
+## 2.12.0
+
+### Minor Changes
+
+- Álbum (API 1.48): em `mensagens.enviar`, `conteudo.album: true` junta de 2 a 10 imagens ou vídeos num balão. A resposta traz `itens`, com o que saiu de cada mídia.
+- Histórico (API 1.48): cada mensagem traz `citada`, um resumo da mensagem respondida (`id`, `tipo`, `texto`, `deMim` e `apagada`).
+- `mensagens.pedirTranscricao(id, { retranscrever? })` (API 1.48, só app interno): o Botzetta transcreve o áudio com a integração da empresa. `mensagens.transcrever` continua gravando uma transcrição pronta.
+
 ## 2.11.0
 
 ### Minor Changes

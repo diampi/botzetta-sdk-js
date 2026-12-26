@@ -229,6 +229,13 @@ const conversa = await e.conversas.criar({ conexaoId, contatoId }, { idempotency
 await e.mensagens.enviar({ whatsappId: conexaoId, destino: { conversaId: conversa.id }, conteudo: { texto: "Combinado!", citadaId } }, { idempotencyKey });
 await e.mensagens.editar(mensagemId, "Combinado para sexta."); // até 15 min depois do envio
 await e.mensagens.apagar(mensagemId);
+
+// Álbum: de 2 a 10 imagens ou vídeos num balão só.
+const { itens } = await e.mensagens.enviar(
+  { whatsappId: conexaoId, destino: { conversaId: conversa.id }, conteudo: { album: true, midiaIds, texto: "As fotos" } },
+  { idempotencyKey }
+);
+const faltou = itens?.filter(i => !i.whatsappMensagemId); // o que não saiu; repetir com a mesma chave não reenvia nada
 ```
 
 Nem todo canal faz tudo: o que ele não faz responde 422 `ERR_CANAL_NAO_SUPORTADO`.

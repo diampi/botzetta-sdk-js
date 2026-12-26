@@ -42,6 +42,21 @@ describe("criarCliente: API 1.48", () => {
     expect(ultima().metodo).toBe("DELETE");
   });
 
+  it("álbum e transcrição esperam mais que o timeout do cliente", async () => {
+    const lento = criarCliente({ url: nucleo.url, clientId: "c", chave: chaveTeste, timeoutMs: 50, tokensInstalacao: instalacoes }).empresa(3);
+    const demora = <T>(corpo: T) => async () => {
+      await new Promise(r => setTimeout(r, 200));
+      return { status: 200, corpo } as never;
+    };
+    nucleo.quando("POST", "/mensagens", demora({ whatsappMensagemId: "A", status: "enviada", itens: [{ midiaId: 1, whatsappMensagemId: "B" }, { midiaId: 2, whatsappMensagemId: null }] }));
+    nucleo.quando("POST", "/mensagens/:id/transcrever", demora({ id: 5, transcricao: "oi", confianca: 0.9, nivel: "alta", sinais: [] }));
+    const r = await lento.mensagens.enviar({ whatsappId: 1, destino: { conversaId: 9 }, conteudo: { album: true, midiaIds: [1, 2] } }, { idempotencyKey: "k" });
+    expect(r.itens?.map(i => i.whatsappMensagemId)).toEqual(["B", null]);
+    expect((await lento.mensagens.pedirTranscricao(5, { retranscrever: true })).nivel).toBe("alta");
+    expect(ultima().corpo).toEqual({ retranscrever: true });
+    expect(nucleo.chamadas.filter(x => x.caminho === "/mensagens")).toHaveLength(1);
+  });
+
   it("filtros: contatos por tag e histórico com apagadas", async () => {
     nucleo.quando("GET", "/contatos", () => ({ dados: [], pagina: 1, porPagina: 50, total: 0 }));
     nucleo.quando("GET", "/conversas/:id/mensagens", () => ({ dados: [], proximoCursor: null }));

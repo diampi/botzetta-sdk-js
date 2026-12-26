@@ -19,7 +19,7 @@ import type {
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
   CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa,
   ConexaoCanal, MensagemDoCanal, SituacaoDoCanal, CriarConversa, BuscarMensagensParams, MensagemEncontrada,
-  HistoricoConversaParams, MensagemEditada
+  HistoricoConversaParams, MensagemEditada, TranscricaoPedida
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -64,6 +64,8 @@ interface OpcoesChamada {
   idempotencyKey?: string;
   /** Pode repetir em 5xx/timeout sem efeito duplicado? (GET e POST de leitura/idempotentes) */
   repetivel: boolean;
+  /** Operação demorada: espera ao menos isto, mesmo com `timeoutMs` menor. */
+  esperaMinimaMs?: number;
   /** sdk 1.13: prefixo da rota (padrão /plataforma/v1); o gateway dos apps usa /plataforma/apps. */
   prefixo?: string;
 }
@@ -128,7 +130,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           headers,
           redirect: "error",
           body: op.formulario ?? (op.corpo !== undefined ? JSON.stringify(op.corpo) : undefined),
-          signal: AbortSignal.timeout(timeoutMs)
+          signal: AbortSignal.timeout(Math.max(timeoutMs, op.esperaMinimaMs ?? 0))
         });
       } catch (e) {
         if (op.repetivel && tentativa < novasTentativas) {
@@ -417,7 +419,12 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         mensagens: {
           /** idempotencyKey é obrigatório: repetir a chave nunca reenvia. */
           enviar: (p: EnviarMensagem, o: { idempotencyKey: string }) =>
-            chamar<MensagemEnviada>("POST", "/mensagens", c, { corpo: p, idempotencyKey: o.idempotencyKey, repetivel: true }),
+            chamar<MensagemEnviada>("POST", "/mensagens", c, {
+              corpo: p,
+              idempotencyKey: o.idempotencyKey,
+              repetivel: true,
+              ...(p.conteudo.album ? { esperaMinimaMs: 120_000 } : {})
+            }),
           /** 1.48, mensagens:ler: ids das mensagens que contêm o texto, mais novas primeiro. */
           buscar: (p: BuscarMensagensParams) => get<PaginaCursor<MensagemEncontrada>>("/mensagens", { ...p }),
           /**
@@ -427,6 +434,13 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           editar: (id: number, texto: string) => escrever<MensagemEditada>("PATCH", `/mensagens/${id}`, { texto }),
           /** 1.48, mesmos escopos: apaga para todos uma mensagem enviada pela empresa. Já apagada → 204. */
           apagar: (id: number) => chamar<void>("DELETE", `/mensagens/${id}`, c, { repetivel: true }),
+          /**
+           * 1.48, tickets:escrever, só app interno: o núcleo transcreve o áudio com a integração da empresa e grava (espera até
+           * 1 min). Já transcrita → devolve a atual; `retranscrever` refaz só a de confiança baixa (senão 400). Provedor fora ou
+           * sem integração → 502 ERR_TRANSCRICAO_FALHOU.
+           */
+          pedirTranscricao: (id: number, o: { retranscrever?: boolean } = {}) =>
+            chamar<TranscricaoPedida>("POST", `/mensagens/${id}/transcrever`, c, { corpo: o, repetivel: false, esperaMinimaMs: 60_000 }),
           /**
            * 1.26, tickets:escrever: grava a transcrição (ou o texto extraído) de uma mensagem RECEBIDA de áudio, imagem ou
            * documento. Nunca sobrescreve: já transcrita → devolve a atual sem mudar. Enviada ou outro tipo → 400.

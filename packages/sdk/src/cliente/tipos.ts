@@ -279,6 +279,8 @@ export interface MensagemEnviada {
   conversaId?: number;
   /** 1.46: null = `ticket.abrir` foi pedido, mas a empresa não tem atendimento. */
   ticket?: null;
+  /** 1.48: só no álbum, uma linha por mídia. */
+  itens?: import("./tiposMensagens").ItemAlbum[];
 }
 
 export interface Notificacao {
@@ -523,6 +525,7 @@ export interface Mensagem {
   editada: boolean;
   encaminhada: boolean;
   citadaId: number | null;
+  citada?: import("./tiposMensagens").MensagemCitada | null; // 1.48
   apagada?: boolean; // 1.48: só vem true com `incluirApagadas`
   localizacao?: import("./tiposMensagens").LocalizacaoMensagem | null; // 1.48
   criadoEm: string;
@@ -532,12 +535,6 @@ export interface Mensagem {
 export interface PaginaCursor<T> {
   dados: T[];
   proximoCursor: string | null;
-}
-
-export interface HistoricoParams {
-  cursor?: string;
-  /** Padrão 50, máximo 200. */
-  limite?: number;
 }
 
 // ---------------------------------------------------------------------------

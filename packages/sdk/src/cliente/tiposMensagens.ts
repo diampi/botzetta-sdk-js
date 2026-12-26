@@ -1,5 +1,11 @@
 // API 1.48: busca, edição e leitura de mensagens, e o que uma mensagem pode levar além de texto e mídia.
-import type { HistoricoParams } from "./tipos";
+import type { NivelTranscricao } from "./tiposAtendimento";
+
+export interface HistoricoParams {
+  cursor?: string;
+  /** Padrão 50, máximo 200. */
+  limite?: number;
+}
 
 /** 1.48: o que `conteudo` de `mensagens.enviar` aceita além de texto e mídia. */
 export interface ConteudoExtra {
@@ -9,6 +15,39 @@ export interface ConteudoExtra {
   cartaoContatoId?: number | null;
   /** Encaminha esta mensagem (texto e mídia), sozinha. Exige `mensagens:ler`. Canal que não faz → 422 ERR_CANAL_NAO_SUPORTADO. */
   encaminharId?: number | null;
+  /**
+   * Junta de 2 a 10 imagens ou vídeos de `midiaIds` num álbum; `texto` é a legenda da primeira. Só com destino
+   * `{ conversaId }`. Canal que não faz → 422 ERR_CANAL_NAO_SUPORTADO. A resposta traz `itens`: confira o que não saiu.
+   */
+  album?: boolean;
+}
+
+/** 1.48: resultado de uma mídia do álbum. */
+export interface ItemAlbum {
+  midiaId: number;
+  /** `null` = esta mídia não saiu. Repetir a chamada com a mesma chave não a envia. */
+  whatsappMensagemId: string | null;
+}
+
+/** 1.48: resumo da mensagem citada, da mesma conversa. */
+export interface MensagemCitada {
+  id: number;
+  tipo: string;
+  /** `null` na apagada, salvo com `incluirApagadas`. */
+  texto: string | null;
+  deMim: boolean;
+  apagada: boolean;
+}
+
+/** `mensagens.pedirTranscricao`. */
+export interface TranscricaoPedida {
+  id: number;
+  transcricao: string;
+  /** De 0 a 1; `null` = sem indicador. */
+  confianca: number | null;
+  nivel: NivelTranscricao | null;
+  /** O que baixou a confiança. */
+  sinais: string[];
 }
 
 /** 1.48: localização enviada na conversa. */
