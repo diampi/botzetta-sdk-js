@@ -31,7 +31,7 @@ export const CATALOGO_EVENTOS = {
   "ticket.app-responsavel-alterado": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "App responsável pela conversa mudou" },
   /** 1.46 */
   "conversa.criada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa criada" },
-  /** 1.46: mudou a IA, o app responsável ou a pessoa, ou a conversa foi unificada. Mensagem nova não gera. Veja `contextoConversa`. */
+  /** 1.46: mudou a IA, o app responsável ou a pessoa, a conversa foi unificada ou (1.51) o contato foi excluído. Mensagem nova não gera. Veja `contextoConversa`. */
   "conversa.atualizada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa atualizada" },
   /** 1.48: ligação perdida, gravada na conversa. Veja `contextoLigacao`. */
   "conversa.ligacao-recebida": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Ligação recebida e não atendida" },
@@ -287,7 +287,8 @@ export function contextoMensagemConversa(evento: Pick<EventoWebhook, "evento" | 
 }
 
 /** 1.46: o que mudou em `conversa.atualizada`. Versões novas podem acrescentar nomes. */
-export type CampoConversa = "iaLigada" | "appResponsavel" | "pessoaId" | "unificada";
+/** `contatoId` (1.51): o contato foi excluído, e `contatoId` vem `null`. Se você guarda dados dele, apague. */
+export type CampoConversa = "iaLigada" | "appResponsavel" | "pessoaId" | "unificada" | "contatoId";
 
 /** Contexto de `conversa.criada`/`conversa.atualizada` (1.46). A conversa está em `recurso.id`. */
 export interface ContextoConversa {
@@ -302,6 +303,8 @@ export interface ContextoConversa {
   appResponsavelAnterior?: string | null;
   /** Com `unificada` em `campos`: id da conversa que ficou no lugar desta. */
   unificadaEmId?: number | null;
+  /** 1.51: com `contatoId` em `campos`, o id do contato excluído. */
+  contatoAnteriorId?: number | null;
 }
 
 /** Devolve o contexto tipado de `conversa.criada`/`conversa.atualizada` (API 1.46 ou mais nova); `null` nos demais casos. */
@@ -322,6 +325,7 @@ export function contextoConversa(evento: Pick<EventoWebhook, "evento" | "context
   if ("appResponsavel" in c) r.appResponsavel = texto(c.appResponsavel);
   if ("appResponsavelAnterior" in c) r.appResponsavelAnterior = texto(c.appResponsavelAnterior);
   if ("unificadaEmId" in c) r.unificadaEmId = numeroOuNulo(c.unificadaEmId);
+  if ("contatoAnteriorId" in c) r.contatoAnteriorId = numeroOuNulo(c.contatoAnteriorId);
   return r;
 }
 

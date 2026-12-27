@@ -1,5 +1,12 @@
 # @botzetta/sdk
 
+## 2.14.0
+
+### Minor Changes
+
+- Eventos (API 1.51): `conversa.atualizada` avisa quando o contato foi excluído, com `contatoId` em `campos`, `contatoId: null` e `contatoAnteriorId`. Use para apagar os dados dele que o seu app guarda.
+- Métricas (API 1.51): `porAtendente` traz `atendimentoMedianaSeg` e `esperaMedianaSeg`.
+
 ## 2.13.0
 
 ### Minor Changes

@@ -31,4 +31,9 @@ describe("eventos da API 1.46", () => {
     const mudou = { ...base, campos: ["appResponsavel"], iaLigada: true, appResponsavel: "agenteia", appResponsavelAnterior: null, unificadaEmId: null };
     expect(contextoConversa({ evento: "conversa.atualizada", contexto: mudou })).toEqual(mudou);
   });
+
+  it("contato excluído (1.51): contatoId vazio e o id anterior", () => {
+    const contexto = { conexaoId: 2, contatoId: null, pessoaId: null, tipo: "individual", campos: ["contatoId"], contatoAnteriorId: 4 };
+    expect(contextoConversa({ evento: "conversa.atualizada", contexto })).toEqual(contexto);
+  });
 });

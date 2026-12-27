@@ -52,6 +52,9 @@ export interface MetricasAtendente {
   /** null = sem amostra. */
   atendimentoMedioSeg: number | null;
   esperaMediaSeg: number | null;
+  /** API 1.51. Não junte medianas de duas chamadas: peça tudo numa só. */
+  atendimentoMedianaSeg?: number | null;
+  esperaMedianaSeg?: number | null;
   legado?: TemposLegado;
 }
 
