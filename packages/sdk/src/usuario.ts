@@ -12,9 +12,9 @@ import { exigirHttps } from "./url";
 export interface OpcoesVerificarUsuario {
   /** Slug do app (o token precisa ter aud = app:<slug>). */
   slug: string;
-  /** Base do Botzetta, sem /plataforma/v1 (ex.: https://api.botzetta.com.br). Obrigatória se não informar `jwksUrl`. */
+  /** Base do Botzetta, sem /plataforma (ex.: https://api.botzetta.com.br). Obrigatória se não informar `jwksUrl`. */
   nucleoUrl?: string;
-  /** JWKS da Plataforma; padrão: <nucleoUrl>/plataforma/v1/.well-known/jwks.json. */
+  /** JWKS da Plataforma; padrão: <nucleoUrl>/plataforma/.well-known/jwks.json. */
   jwksUrl?: string;
   /** Validade do cache da sessão (padrão 30 s, entre 5 s e 60 s). */
   sessaoCacheTtlMs?: number;
@@ -27,6 +27,8 @@ export interface OpcoesVerificarUsuario {
 export type UsuarioVerificado = SessaoUsuario;
 
 const SUFIXO_JWKS = `${PREFIXO_API}/.well-known/jwks.json`;
+/** Formas de onde dá para derivar o nucleoUrl; a segunda é a URL antiga, que apps já configurados ainda informam. */
+const SUFIXOS_JWKS = [SUFIXO_JWKS, `${PREFIXO_API}/v1/.well-known/jwks.json`];
 const semBarra = (u: string) => exigirHttps(u, "nucleoUrl").replace(/\/+$/, "");
 
 /** Extrai o token de um cabeçalho `Authorization: Bearer <token>` ("" se ausente ou noutro formato). */
@@ -42,7 +44,8 @@ const invalido = () => new AppError("ERR_TOKEN_INVALIDO", "Sessão do app invál
 function urlsDe(op: OpcoesVerificarUsuario): { jwksUrl: string; nucleoUrl: string } {
   if (op.jwksUrl) {
     const jwksUrl = exigirHttps(op.jwksUrl, "jwksUrl");
-    const nucleoUrl = op.nucleoUrl ?? (jwksUrl.endsWith(SUFIXO_JWKS) ? jwksUrl.slice(0, -SUFIXO_JWKS.length) : "");
+    const sufixo = SUFIXOS_JWKS.find(s => jwksUrl.endsWith(s));
+    const nucleoUrl = op.nucleoUrl ?? (sufixo ? jwksUrl.slice(0, -sufixo.length) : "");
     if (!nucleoUrl) throw new Error("Informe nucleoUrl (não foi possível derivá-la do jwksUrl).");
     return { jwksUrl, nucleoUrl: semBarra(nucleoUrl) };
   }
@@ -77,7 +80,7 @@ export function criarVerificadorUsuario(op: OpcoesVerificarUsuario): (token: str
 
 /**
  * Valida o token "usuario" (assinatura RS256 pelo JWKS da Plataforma, `aud` = app:<slug>, validade) e
- * consulta a sessão atual no Botzetta (GET /plataforma/v1/sessao, cache de 30 s por token).
+ * consulta a sessão atual no Botzetta (GET /plataforma/sessao, cache de 30 s por token).
  * Recusa com AppError 401 (ERR_TOKEN_INVALIDO ou ERR_TOKEN_REVOGADO), 403 (ERR_APP_NAO_HABILITADO)
  * ou 503 (ERR_NUCLEO_INDISPONIVEL, falha fechada). Use SEMPRE o `companyId` devolvido aqui,
  * nunca um vindo do navegador.

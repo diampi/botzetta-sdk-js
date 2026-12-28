@@ -1,7 +1,7 @@
 /**
  * Backend do app de parceiro (roda na SUA infraestrutura). Serve a página (dist/web) e a API dela.
  * A página manda o token "usuario" que recebeu do host (obterToken()); autenticarUsuario valida a
- * assinatura pelo JWKS da Plataforma e a sessão atual pelo GET /plataforma/v1/sessao (cache de 30 s).
+ * assinatura pelo JWKS da Plataforma e a sessão atual pelo GET /plataforma/sessao (cache de 30 s).
  * Use SEMPRE a empresa do token (contextoUsuario(req).companyId), nunca uma vinda do navegador.
  *
  * Instalação e webhook: /botzetta/instalar é a "URL de instalação" que você cadastra no portal
@@ -34,7 +34,7 @@ const { BOTZETTA_REDIRECT_URI, APP_CHAVE_PRIVADA, APP_CHAVE_KID } = process.env;
 const BOTZETTA_CLIENT_ID = APP_SLUG;
 if (!APP_CHAVE_PRIVADA || !APP_CHAVE_KID) throw new Error("Configure APP_CHAVE_PRIVADA e APP_CHAVE_KID (npm run gerar-chave).");
 const chave = criarChaveApp({ chavePrivada: APP_CHAVE_PRIVADA, kid: APP_CHAVE_KID });
-const jwksNucleo = `${NUCLEO_URL}/plataforma/v1/.well-known/jwks.json`;
+const jwksNucleo = `${NUCLEO_URL}/plataforma/.well-known/jwks.json`;
 
 const app = express();
 const pastaWeb = fileURLToPath(new URL("./dist/web", import.meta.url));

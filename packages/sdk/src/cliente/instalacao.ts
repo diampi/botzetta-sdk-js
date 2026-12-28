@@ -4,7 +4,7 @@ import type { ChaveApp } from "../chave";
 import { criarClienteBase, type ContextoChamada, type LoggerCliente } from "./base";
 
 export interface OpcoesCliente {
-  /** Base do Botzetta, sem /plataforma/v1 (ex.: https://api.botzetta.com.br). */
+  /** Base do Botzetta, sem /plataforma (ex.: https://api.botzetta.com.br). */
   url: string;
   /** client_id = slug do app. */
   clientId: string;

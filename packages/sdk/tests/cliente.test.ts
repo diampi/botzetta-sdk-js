@@ -620,7 +620,7 @@ describe("criarCliente: API 1.6", () => {
     expect(ultima().headers["idempotency-key"]).toBeUndefined();
   });
 
-  it("1.28: chamar genérico na /plataforma/v1 e catálogo do agente", async () => {
+  it("1.28: chamar genérico na /plataforma e catálogo do agente", async () => {
     let falhas = 0;
     nucleo.quando("POST", "/tickets/:id/notas", req => ({ id: 30, ticketId: Number(req.params.id) }));
     nucleo.quando("GET", "/pessoas", () => ({ dados: [], total: 0 }));

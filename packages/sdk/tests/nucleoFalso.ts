@@ -13,7 +13,10 @@ import { hashCorpoWebhook } from "../src/webhook";
 
 export interface RequisicaoFalsa {
   metodo: string;
+  /** Caminho canônico (ver `canonico`). */
   caminho: string;
+  /** Caminho como chegou no pedido, sem a consulta. */
+  url: string;
   params: Record<string, string>;
   consulta: Record<string, string>;
   headers: http.IncomingHttpHeaders;
@@ -40,10 +43,12 @@ export interface OpcoesTokenUsuario {
 export interface NucleoFalso {
   url: string;
   jwksUrl: string;
-  /** Registra a resposta de uma rota (caminho relativo a /plataforma/v1, aceita :param). */
+  /** Registra a resposta de uma rota (caminho relativo a /plataforma, aceita :param; API de app: /plataforma/apps/<slug>/v<N>/<caminho>). */
   quando(metodo: string, caminho: string, manipulador: ManipuladorFalso): void;
   /** Chamadas recebidas (exceto JWKS e /sessao). */
   chamadas: RequisicaoFalsa[];
+  /** Todos os pedidos, inclusive JWKS e /sessao: caminho como chegou e o X-API-Version. */
+  pedidos: { url: string; versao: string | undefined }[];
   /** Token "usuario" (só identidade); perfil/acessos/nivel ficam aqui e saem no GET /sessao. */
   emitirTokenUsuario(op: OpcoesTokenUsuario): Promise<string>;
   /** Token "usuario" assinado por uma chave fora do JWKS. */
@@ -73,6 +78,20 @@ async function assinar(chave: ChavePrivada, claims: Record<string, unknown>, aud
     .sign(chave);
 }
 
+/**
+ * Caminho canônico, igual nas duas URLs: relativo a /plataforma nas rotas do Botzetta e
+ * `/plataforma/apps/<slug>/v<N>/<caminho>` na API de um app (a versão vem do X-API-Version).
+ */
+function canonico(pathname: string, versao: string | undefined): string {
+  if (!pathname.startsWith(`${PREFIXO_API}/`)) return pathname;
+  const rel = pathname.slice(PREFIXO_API.length);
+  if (rel.startsWith("/v1/")) return rel.slice(3);
+  if (/^\/apps\/(?:instalados|contribuicoes|[^/]+\/token|[^/]+\/icone\/[^/]+)$/.test(rel)) return rel;
+  const m = /^\/apps\/([^/]+)\/(.+)$/.exec(rel);
+  if (!m) return rel;
+  return /^v\d+\//.test(m[2]!) ? pathname : `${PREFIXO_API}/apps/${m[1]}/${versao ?? "v1"}/${m[2]}`;
+}
+
 function casar(padrao: string, caminho: string): Record<string, string> | null {
   const a = padrao.split("/").filter(Boolean);
   const b = caminho.split("/").filter(Boolean);
@@ -93,6 +112,7 @@ export async function criarNucleoFalso(): Promise<NucleoFalso> {
   const jwk = { ...(await exportJWK(publicKey)), kid: KID, alg: "RS256", use: "sig" };
   const rotas: { metodo: string; caminho: string; manipulador: ManipuladorFalso }[] = [];
   const chamadas: RequisicaoFalsa[] = [];
+  const pedidos: NucleoFalso["pedidos"] = [];
   interface SessaoFalsa { usuarioId: number; companyId: number; perfil: string; acessos: string[]; nivel: string }
   const sessoes = new Map<string, SessaoFalsa>();
   const revogados = new Set<string>();
@@ -105,8 +125,11 @@ export async function criarNucleoFalso(): Promise<NucleoFalso> {
       res.writeHead(status, { "Content-Type": "application/json" });
       res.end(corpo === undefined ? "" : JSON.stringify(corpo));
     };
-    if (u.pathname === `${PREFIXO_API}/.well-known/jwks.json`) return responder(200, { keys: [jwk] });
-    if (u.pathname === `${PREFIXO_API}/sessao` && req.method === "GET") {
+    const versao = req.headers["x-api-version"] as string | undefined;
+    pedidos.push({ url: u.pathname, versao });
+    const caminho = canonico(u.pathname, versao);
+    if (caminho === "/.well-known/jwks.json") return responder(200, { keys: [jwk] });
+    if (caminho === "/sessao" && req.method === "GET") {
       const [, token] = (req.headers.authorization ?? "").split(" ");
       const claims = await jwtVerify(token ?? "", publicKey, { issuer: PLATAFORMA_ISS })
         .then(r => r.payload)
@@ -130,20 +153,19 @@ export async function criarNucleoFalso(): Promise<NucleoFalso> {
         corpo = bruto;
       }
     }
-    const caminho = u.pathname.startsWith(PREFIXO_API) ? u.pathname.slice(PREFIXO_API.length) : u.pathname;
     const metodo = (req.method ?? "GET").toUpperCase();
 
     for (const r of rotas) {
       const params = r.metodo === metodo ? casar(r.caminho, caminho) : null;
       if (!params) continue;
-      const chamada: RequisicaoFalsa = { metodo, caminho, params, consulta: Object.fromEntries(u.searchParams), headers: req.headers, corpo };
+      const chamada: RequisicaoFalsa = { metodo, caminho, url: u.pathname, params, consulta: Object.fromEntries(u.searchParams), headers: req.headers, corpo };
       chamadas.push(chamada);
       const saida = await r.manipulador(chamada);
       const ehResposta = typeof saida === "object" && saida !== null && ("status" in saida || "corpo" in saida);
       const resposta = (ehResposta ? saida : { status: 200, corpo: saida }) as RespostaFalsa;
       return responder(resposta.status ?? 200, resposta.corpo);
     }
-    chamadas.push({ metodo, caminho, params: {}, consulta: Object.fromEntries(u.searchParams), headers: req.headers, corpo });
+    chamadas.push({ metodo, caminho, url: u.pathname, params: {}, consulta: Object.fromEntries(u.searchParams), headers: req.headers, corpo });
     return responder(404, { error: "ERR_NAO_ENCONTRADO", message: `Rota não registrada no Botzetta falso: ${metodo} ${caminho}` });
   });
 
@@ -170,6 +192,7 @@ export async function criarNucleoFalso(): Promise<NucleoFalso> {
       rotas.unshift({ metodo: metodo.toUpperCase(), caminho, manipulador });
     },
     chamadas,
+    pedidos,
     emitirTokenUsuario: op => tokenUsuario(privateKey, op),
     emitirTokenInvalido: op => tokenUsuario(outra.privateKey, op),
     emitirTokenDeOutroTipo: op => assinar(privateKey, { tipo: "outro", cid: op.companyId }, `app:${op.slug}`, 120, "outro"),

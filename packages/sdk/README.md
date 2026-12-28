@@ -326,7 +326,7 @@ await e.crm.oportunidades.definirResumoCaso(opId, { resumo, ticketId }); // crm:
 ### Chamada genérica e catálogo do agente (API 1.28)
 
 ```ts
-// Qualquer rota da /plataforma/v1 pelo método e caminho (mesmo token e novas tentativas; POST só repete com idempotencyKey)
+// Qualquer rota da /plataforma pelo método e caminho (mesmo token e novas tentativas; POST só repete com idempotencyKey)
 const nota = await e.chamar("POST", `/tickets/${ticketId}/notas`, { corpo: { texto }, idempotencyKey });
 // Só app interno (token servico): operações x-agente do núcleo e dos apps internos habilitados na empresa
 const { operacoes, indisponiveis } = await e.agente.catalogo();
@@ -353,7 +353,7 @@ const evento = await verificarWebhook({
   assinatura: req.headers[CABECALHO_ASSINATURA],
   entrega: req.headers[CABECALHO_ENTREGA],
   slug: "meuapp",
-  jwksUrl: `${NUCLEO_URL}/plataforma/v1/.well-known/jwks.json`
+  jwksUrl: `${NUCLEO_URL}/plataforma/.well-known/jwks.json`
 });
 if (evento.evento !== EVENTO_TESTE_WEBHOOK) await processar(evento); // deduplique por evento.id
 ```

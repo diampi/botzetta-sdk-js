@@ -21,7 +21,7 @@ export interface OpcoesVerificarWebhook {
   entrega?: string | string[] | undefined | null;
   /** Slug do app (o `aud` esperado é `app:<slug>`). */
   slug: string;
-  /** JWKS do núcleo: <núcleo>/plataforma/v1/.well-known/jwks.json (cache de 10 min). */
+  /** JWKS do núcleo: <núcleo>/plataforma/.well-known/jwks.json (cache de 10 min). */
   jwksUrl: string;
   /** Idade máxima da assinatura (padrão 300 s). */
   toleranciaSegundos?: number;

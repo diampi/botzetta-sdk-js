@@ -54,7 +54,7 @@ function responder(res, status, corpo) {
 export function criarServidor({ slug, nucleoUrl, chave, aoEvento = () => {} }) {
   const verificarUsuario = criarVerificadorUsuario({ slug, nucleoUrl });
   const jwks = servirJwks(chave);
-  const jwksNucleo = `${nucleoUrl.replace(/\/+$/, "")}/plataforma/v1/.well-known/jwks.json`;
+  const jwksNucleo = `${nucleoUrl.replace(/\/+$/, "")}/plataforma/.well-known/jwks.json`;
   // Entrega é "pelo menos uma vez": deduplique pelo id (aqui em memória; use o seu banco).
   const vistos = new Set();
 

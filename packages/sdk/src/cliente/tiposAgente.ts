@@ -43,7 +43,7 @@ export interface OperacaoAgente {
   /** Major da API pública do app; null no núcleo. */
   versao: number | null;
   metodo: "GET" | "POST" | "PUT" | "PATCH";
-  /** Relativo à base da origem (`/plataforma/v1` ou `/plataforma/apps/<slug>/v<versao>`), com `{param}`. */
+  /** Relativo à base da origem (`/plataforma` ou `/plataforma/apps/<slug>`, com a versão no `X-API-Version`), com `{param}`. */
   caminho: string;
   escopos: string[];
   escrita: boolean;

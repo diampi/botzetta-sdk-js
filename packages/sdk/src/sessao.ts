@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { AppError } from "./erros/AppError";
-import { PREFIXO_API } from "./constantes";
+import { CABECALHO_VERSAO_API, PREFIXO_API, VERSAO_API } from "./constantes";
 import { baseSegura } from "./url";
 
 /** Situação da assinatura da empresa: em `paywall` e `total` a escrita é recusada. */
@@ -8,7 +8,7 @@ export type NivelBloqueio = "nenhum" | "aviso" | "paywall" | "total";
 const NIVEIS: readonly NivelBloqueio[] = ["nenhum", "aviso", "paywall", "total"];
 
 /**
- * Sessão atual do usuário (GET /plataforma/v1/sessao): acessos, perfil e nivel
+ * Sessão atual do usuário (GET /plataforma/sessao): acessos, perfil e nivel
  * vêm do núcleo, não do token. Cache curto por token para que um acesso retirado deixe de
  * valer no app em até 30 s. Com o Botzetta fora do ar, o último valor bom vale por até 2 min;
  * sem ele, a validação falha fechada (503).
@@ -46,7 +46,7 @@ export function limparCacheSessao(): void {
 }
 
 export interface OpcoesSessao {
-  /** Base do núcleo, sem /plataforma/v1. */
+  /** Base do núcleo, sem /plataforma. */
   nucleoUrl: string;
   /** Validade do cache (padrão 30 s, entre 5 s e 60 s). */
   ttlMs?: number;
@@ -81,7 +81,7 @@ export function criarResolvedorSessao(op: OpcoesSessao): (token: string) => Prom
 
   async function consultar(token: string): Promise<SessaoUsuario> {
     const resp = await fetchImpl(destino, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", [CABECALHO_VERSAO_API]: VERSAO_API },
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS)
     }).catch(() => {

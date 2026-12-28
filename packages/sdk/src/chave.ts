@@ -130,7 +130,7 @@ export function gerarChaveApp(alg: AlgoritmoChave = "RS256"): { chavePrivadaPem:
 
 /** Corpo comum dos pedidos ao token endpoint (os 3 grants e o /oauth/revogar). */
 export interface CredenciaisApp {
-  /** URL do núcleo, sem /plataforma/v1. */
+  /** URL do núcleo, sem /plataforma. */
   url: string;
   /** client_id = slug do app. */
   clientId: string;

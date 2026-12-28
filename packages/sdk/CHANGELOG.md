@@ -1,5 +1,14 @@
 # @botzetta/sdk
 
+## 2.15.0
+
+### Minor Changes
+
+- A versão da API sai da URL (API 1.44): toda chamada vai para `/plataforma/...` com o cabeçalho `X-API-Version: v1`, inclusive OAuth, sessão e JWKS. Não muda nada no código do app, e `apps.chamar` manda no cabeçalho a versão da API do app. A URL antiga, `/plataforma/v1/...`, está obsoleta e vai sair: se o seu app monta essa URL à mão (por exemplo, no `jwksUrl` do `verificarWebhook`), troque por `/plataforma/...`. Um `jwksUrl` na forma antiga continua aceito até lá.
+- `PREFIXO_API` passa a `/plataforma`. Constantes novas: `CABECALHO_VERSAO_API` e `VERSAO_API`.
+- O `aud` padrão da assertion (`urlTokenEndpoint`) passa a `<url>/plataforma/oauth/token`. O Botzetta aceita os dois durante a transição.
+- `apps.chamar` recusa caminho que começa por `token`, `icone` ou `v<N>`: esses começos não são rota de app.
+
 ## 2.14.0
 
 ### Minor Changes

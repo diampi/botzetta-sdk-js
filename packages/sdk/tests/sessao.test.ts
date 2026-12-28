@@ -27,12 +27,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("criarResolvedorSessao", () => {
-  it("consulta GET /plataforma/v1/sessao com o token como Bearer", async () => {
+  it("consulta GET /plataforma/sessao, com X-API-Version e com o token como Bearer", async () => {
     const f = fetchFalso(resposta(200, SESSAO));
     expect(await resolvedor(f)("tok-a")).toEqual(SESSAO);
     const [url, init] = f.mock.calls[0]!;
-    expect(String(url)).toBe("https://nucleo.teste/plataforma/v1/sessao");
+    expect(String(url)).toBe("https://nucleo.teste/plataforma/sessao");
     expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer tok-a");
+    expect((init?.headers as Record<string, string>)["X-API-Version"]).toBe("v1");
   });
 
   it("cache de 30 s por token; depois consulta de novo", async () => {

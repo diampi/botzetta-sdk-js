@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NucleoErro } from "./erros/NucleoErro";
-import { PREFIXO_API } from "./constantes";
+import { CABECALHO_VERSAO_API, PREFIXO_API, VERSAO_API } from "./constantes";
 import { camposAssertion, type CredenciaisApp } from "./chave";
 import { baseSegura } from "./url";
 
@@ -84,7 +84,7 @@ async function pedirToken(c: CredenciaisOAuth, corpo: Record<string, string>): P
   const destino = `${baseSegura(c.url, "url")}${PREFIXO_API}/oauth/token`;
   const resp = await f(destino, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", [CABECALHO_VERSAO_API]: VERSAO_API },
     body: JSON.stringify({ ...corpo, ...(await camposAssertion(c)) }),
     // Nunca reenviar o client_assertion para outro endereço.
     redirect: "error",
@@ -128,7 +128,7 @@ export async function revogarToken(c: CredenciaisOAuth, refreshToken: string): P
   try {
     const resp = await f(`${baseSegura(c.url, "url")}${PREFIXO_API}/oauth/revogar`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", [CABECALHO_VERSAO_API]: VERSAO_API },
       body: JSON.stringify({ token: refreshToken, ...(await camposAssertion(c)) }),
       redirect: "error",
       signal: AbortSignal.timeout(c.timeoutMs ?? 10_000)

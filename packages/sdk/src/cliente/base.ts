@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NucleoErro } from "../erros/NucleoErro";
-import { PREFIXO_API } from "../constantes";
+import { CABECALHO_VERSAO_API, PREFIXO_API, VERSAO_API } from "../constantes";
 import { baseSegura } from "../url";
 import { criarMetricas, csv } from "./metricas";
 import type { EventoApp, EventoNucleoDeApp } from "../eventos";
@@ -40,7 +40,7 @@ export interface ContextoChamada {
  * ou um cofre de tokens próprio) sem reescrever as chamadas da API.
  */
 export interface OpcoesClienteBase<C extends ContextoChamada = ContextoChamada> {
-  /** Base do Botzetta, sem /plataforma/v1 (ex.: https://api.botzetta.com.br). */
+  /** Base do Botzetta, sem /plataforma (ex.: https://api.botzetta.com.br). */
   url: string;
   /**
    * Access token para a chamada. `forcarRenovacao` = o Botzetta acabou de recusar o token anterior
@@ -67,8 +67,10 @@ interface OpcoesChamada {
   repetivel: boolean;
   /** Operação demorada: espera ao menos isto, mesmo com `timeoutMs` menor. */
   esperaMinimaMs?: number;
-  /** sdk 1.13: prefixo da rota (padrão /plataforma/v1); o gateway dos apps usa /plataforma/apps. */
+  /** sdk 1.13: prefixo da rota (padrão /plataforma); o gateway dos apps usa /plataforma/apps. */
   prefixo?: string;
+  /** Versão no `X-API-Version` (padrão: a da API de Plataforma); no gateway, a da API do app. */
+  versao?: string;
 }
 
 /** sdk 1.13 (API 1.26): slug de app (mesma regra do manifesto) e caminho relativo seguro para o gateway /plataforma/apps. */
@@ -88,7 +90,7 @@ const METODOS_HTTP = new Set<string>(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 const ESPERAS_MS = [500, 1500];
 const dormir = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** Cabeçalhos que o cliente controla: `cabecalhos()` não os troca. */
-const RESERVADOS = new Set(["authorization", "x-request-id", "idempotency-key", "content-type", "cookie", "host"]);
+const RESERVADOS = new Set(["authorization", "x-request-id", "idempotency-key", "content-type", "cookie", "host", CABECALHO_VERSAO_API.toLowerCase()]);
 
 export type ClienteBase<C extends ContextoChamada = ContextoChamada> = ReturnType<typeof criarClienteBase<C>>;
 /** Chamadas da API de Plataforma em nome de uma empresa. */
@@ -122,6 +124,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
       for (const [nome, valor] of Object.entries(opcoes.cabecalhos?.(ctx) ?? {})) if (!RESERVADOS.has(nome.toLowerCase())) headers[nome] = valor;
       headers.Authorization = `Bearer ${token}`;
       headers["X-Request-Id"] = requestId;
+      headers[CABECALHO_VERSAO_API] = op.versao ?? VERSAO_API;
       if (op.idempotencyKey) headers["Idempotency-Key"] = op.idempotencyKey;
       if (op.corpo !== undefined) headers["Content-Type"] = "application/json";
       let resp: Response;
@@ -467,8 +470,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             })
         },
         /**
-         * 1.26: API pública de um app interno pelo gateway /plataforma/apps/<slug>/v<versao>/<caminho>, com o mesmo
-         * token (escopo do app, ex.: `agendamentos:escrever`). Um app nunca chama a própria API por aqui.
+         * 1.26: API pública de um app interno pelo gateway /plataforma/apps/<slug>/<caminho>, com a
+         * versão da API do app no `X-API-Version` e o mesmo token (escopo do app, ex.: `agendamentos:escrever`). Um app nunca chama a própria API por aqui.
          */
         apps: {
           chamar: <T>(
@@ -480,8 +483,12 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           ) => {
             if (!REGEX_SLUG_APP.test(slug)) throw new NucleoErro("ERR_VALIDACAO", `Slug de app inválido: ${slug}`, 400);
             if (!Number.isInteger(versao) || versao < 1) throw new NucleoErro("ERR_VALIDACAO", `Versão inválida: ${versao}`, 400);
-            return chamar<T>(metodo, `/${slug}/v${versao}/${caminhoAppSeguro(caminho)}`, c, {
-              prefixo: "/plataforma/apps",
+            const relativo = caminhoAppSeguro(caminho);
+            // Na URL sem versão, estes começos são rota do núcleo ou versão na URL, nunca rota do app.
+            if (/^(?:token|icone|v\d+)(?:\/|$)/i.test(relativo)) throw new NucleoErro("ERR_VALIDACAO", `Caminho inválido para a API do app: ${caminho}`, 400);
+            return chamar<T>(metodo, `/${slug}/${relativo}`, c, {
+              prefixo: `${PREFIXO_API}/apps`,
+              versao: `v${versao}`,
               corpo: o.corpo ?? (metodo === "GET" || metodo === "DELETE" ? undefined : {}),
               consulta: o.consulta,
               idempotencyKey: o.idempotencyKey,
@@ -691,7 +698,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             chamar<{ tags: Tag[] }>("DELETE", `/tickets/${id}/tags/${tagId}`, c, { repetivel: true })
         },
         /**
-         * 1.28 (RFC agente-api-publica, D12): qualquer rota da `/plataforma/v1` pelo método e caminho relativo
+         * 1.28 (RFC agente-api-publica, D12): qualquer rota da `/plataforma` pelo método e caminho relativo
          * (ex.: `chamar("POST", "/tickets/8/notas", { corpo, idempotencyKey })`), com o mesmo token, a mesma renovação
          * e as mesmas novas tentativas dos métodos tipados (POST só repete com `idempotencyKey`). Caminho com `..`,
          * `?`, `#`, `\` ou `%` é recusado antes da chamada (a consulta vai em `consulta`). Para a API de um app, use
