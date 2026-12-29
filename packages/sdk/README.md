@@ -211,7 +211,7 @@ A conversa é a troca com um cliente ou grupo em uma conexão. Ela existe mesmo 
 
 ```ts
 const { dados } = await e.conversas.listar({ atualizadoDesde: "2026-12-25T00:00:00-03:00" });
-for await (const m of e.historico.percorrerConversa(dados[0]!.id)) console.log(m.ticketId, m.texto); // ticketId é null
+for await (const m of e.historico.percorrerConversa(dados[0]!.id)) console.log(m.ticketId, m.texto); // ticketId é null nas novas
 await e.mensagens.enviar({ whatsappId, destino: { conversaId }, conteudo: { texto: "Olá!" } }, { idempotencyKey });
 await e.conversas.atualizar(conversaId, { iaLigada: false }); // pausa a IA só nesta conversa
 ```
