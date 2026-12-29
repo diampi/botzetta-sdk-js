@@ -211,12 +211,12 @@ A conversa é a troca com um cliente ou grupo em uma conexão. Ela existe mesmo 
 
 ```ts
 const { dados } = await e.conversas.listar({ atualizadoDesde: "2026-12-25T00:00:00-03:00" });
-for await (const m of e.historico.percorrerConversa(dados[0]!.id)) console.log(m.ticketId, m.texto); // ticketId pode ser null
+for await (const m of e.historico.percorrerConversa(dados[0]!.id)) console.log(m.ticketId, m.texto); // ticketId é null
 await e.mensagens.enviar({ whatsappId, destino: { conversaId }, conteudo: { texto: "Olá!" } }, { idempotencyKey });
 await e.conversas.atualizar(conversaId, { iaLigada: false }); // pausa a IA só nesta conversa
 ```
 
-Nos webhooks, `mensagem.recebida` e `mensagem.enviada` trazem `conversaId`, e `ticketId` é nulo em empresa sem atendimento. `contextoMensagem(evento)` devolve `null` nesse caso; use `contextoMensagemConversa(evento)` para tratar os dois. `conversa.criada` e `conversa.atualizada` têm `contextoConversa(evento)`. Quando duas conversas são unificadas, sai `conversa.atualizada` com `unificadaEmId`, e `conversas.obter` com o id antigo devolve a que ficou.
+Nos webhooks, `mensagem.recebida` e `mensagem.enviada` trazem `conversaId`, e `ticketId` vem nulo: a mensagem é da conversa. Use `contextoMensagemConversa(evento)`; `contextoMensagem(evento)` devolve `null` sem `ticketId`. `conversa.criada` e `conversa.atualizada` têm `contextoConversa(evento)`. Quando duas conversas são unificadas, sai `conversa.atualizada` com `unificadaEmId`, e `conversas.obter` com o id antigo devolve a que ficou.
 
 Na API oficial da Meta só se envia texto livre até 24 h depois da última mensagem do cliente: fora disso, 422 `ERR_JANELA_FECHADA`.
 
@@ -282,7 +282,7 @@ await e.tickets.liberar(ticketId);            // depois, se for o caso, tickets.
 await e.contatos.desativarIa(contatoId);      // iaDesativada: true (tickets:escrever); reativarIa religa
 ```
 
-`mensagem.recebida` traz no contexto `whatsappId`, `ticketStatus`, `appResponsavel`, `primeiraMensagem` e `iaDesativada` (use `contextoMensagem(evento)`); o evento de dono, `contextoAppResponsavel(evento)`.
+`mensagem.recebida` traz no contexto `conversaId`, `whatsappId`, `appResponsavel`, `primeiraMensagem` e `iaDesativada` (use `contextoMensagemConversa(evento)`); o evento de dono, `contextoAppResponsavel(evento)`.
 
 ### Atendimento: digitando, tags do ticket e follow-up (API 1.25)
 

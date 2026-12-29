@@ -256,7 +256,7 @@ export function contextoLigacao(evento: Pick<EventoWebhook, "evento" | "contexto
   return { conexaoId: numeroOuNulo(c.conexaoId), contatoId: numeroOuNulo(c.contatoId), mensagemId: numeroOuNulo(c.mensagemId) };
 }
 
-/** 1.46: como `ContextoMensagem`, mas pela conversa: `ticketId` é null em empresa sem atendimento. */
+/** 1.46: como `ContextoMensagem`, mas pela conversa. `ticketId` e `ticketStatus` vêm null: a mensagem é da conversa. */
 export type ContextoMensagemConversa = Omit<ContextoMensagem, "ticketId" | "conversaId"> & {
   conversaId: number;
   ticketId: number | null;
@@ -265,8 +265,8 @@ export type ContextoMensagemConversa = Omit<ContextoMensagem, "ticketId" | "conv
 const numeroOuNulo = (v: unknown) => (typeof v === "number" ? v : null);
 
 /**
- * Devolve o contexto tipado de `mensagem.recebida`/`mensagem.enviada`; `null` nos demais casos e (1.46) quando a mensagem
- * não tem ticket (empresa sem atendimento). Para atender também essas empresas, use `contextoMensagemConversa`.
+ * Devolve o contexto tipado de `mensagem.recebida`/`mensagem.enviada` quando o evento traz `ticketId`; `null` nos demais
+ * casos. O Botzetta não manda mais `ticketId` nesses eventos: use `contextoMensagemConversa`, senão o app ignora as mensagens.
  */
 export function contextoMensagem(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoMensagem | null {
   const c = evento.contexto;

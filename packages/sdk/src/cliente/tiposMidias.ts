@@ -76,9 +76,9 @@ export type TipoMidiaFiltro = "imagem" | "video" | "audio" | "documento";
 export interface FiltrosMidias {
   /** (API 1.41) Padrão `conversa`. */
   origem?: OrigemListagemMidia;
-  /** Só com origem `conversa`. */
+  /** Só com origem `conversa`. Ticket de outra empresa → 404. */
   ticketId?: number;
-  /** Só com origem `conversa`: tickets da pessoa, direto ou pelo contato. */
+  /** Só com origem `conversa`: conversas da pessoa. */
   pessoaId?: number;
   /** (API 1.41) `"nucleo"`, slug do app ou `"chave:<id>"`. Não vale com origem `conversa`. */
   entidadeDono?: string;
@@ -99,10 +99,11 @@ export interface FiltrosMidias {
 }
 
 /**
- * Item de `midias.listar`: a mídia + de onde veio na conversa. Na conversa os três campos sempre vêm; fora dela
- * (API 1.41) são `null`. `criadoEm` é a data da mensagem na origem `conversa` e a da mídia nas outras.
+ * Item de `midias.listar`: a mídia + de onde veio na conversa. Na conversa, `mensagemId` e `doCliente`
+ * sempre vêm; fora dela (API 1.41) são `null`. `criadoEm` é a data da mensagem na origem `conversa` e a da mídia nas outras.
  */
 export interface MidiaListada extends Midia {
+  /** (API 1.52) O ticket pedido no filtro `ticketId`; `null` nas demais consultas. */
   ticketId: number | null;
   mensagemId: number | null;
   /** `true` quando o cliente mandou; `false` quando a empresa enviou. */

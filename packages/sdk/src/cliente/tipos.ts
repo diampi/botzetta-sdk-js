@@ -522,6 +522,7 @@ export interface Mensagem {
   transcricaoNivel: import("./tiposAtendimento").NivelTranscricao | null; // 1.37: alta ≥ 0,80 · media 0,50–0,79 · baixa < 0,50
   midiaId: number | null;
   ack: number | null;
+  /** Sempre `false`: nota e recado da equipe não aparecem no histórico da API. */
   interna: boolean;
   editada: boolean;
   encaminhada: boolean;

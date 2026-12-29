@@ -51,5 +51,5 @@ export interface DadosConversa {
   pessoaId?: number | null;
 }
 
-/** Mensagem lida pela conversa: `ticketId` é null quando ela nasceu sem ticket. */
+/** Mensagem lida pela conversa: `ticketId` é null. Para as mensagens de um ticket, use `historico.doTicket`. */
 export type MensagemConversa = Omit<Mensagem, "ticketId"> & { conversaId: number; ticketId: number | null };
