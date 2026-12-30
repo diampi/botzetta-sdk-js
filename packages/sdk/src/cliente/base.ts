@@ -20,7 +20,7 @@ import type {
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
   CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa,
   ConexaoCanal, MensagemDoCanal, SituacaoDoCanal, CriarConversa, BuscarMensagensParams, MensagemEncontrada,
-  HistoricoConversaParams, MensagemEditada, TranscricaoPedida, EventoTicket, ListarUsuariosParams
+  HistoricoConversaParams, InteracaoDeMensagem, MensagemEditada, TranscricaoPedida, EventoTicket, ListarUsuariosParams
 } from "./tipos";
 
 export interface LoggerCliente {
@@ -426,10 +426,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
               incluirExcluidos: p.incluirExcluidos ? "true" : undefined
             })
         },
-        /**
-         * 1.49, metricas:ler: totais e tempos da empresa. Consulta pesada demais → 503 ERR_CONSULTA_DEMORADA (reduza o período);
-         * muitas ao mesmo tempo → 429 com Retry-After. Por isso os totais não são repetidos sozinhos.
-         */
+        /** 1.49, metricas:ler: totais e tempos. Não repete sozinho: pesada demais → 503 ERR_CONSULTA_DEMORADA; muitas juntas → 429. */
         metricas: criarMetricas((caminho, consulta) => chamar("GET", caminho, c, { consulta, repetivel: false })),
         mensagens: {
           /**
@@ -445,6 +442,9 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             }),
           /** 1.48, mensagens:ler: ids das mensagens que contêm o texto, mais novas primeiro. */
           buscar: (p: BuscarMensagensParams) => get<PaginaCursor<MensagemEncontrada>>("/mensagens", { ...p }),
+          /** 1.56, mensagens:ler: quem reagiu, votou ou respondeu, do mais recente ao mais antigo. Voto de enquete anônima não vem. */
+          interacoes: (id: number, p: { pagina?: number; porPagina?: number } = {}) =>
+            get<Paginado<InteracaoDeMensagem>>(`/mensagens/${id}/interacoes`, { ...p }),
           /**
            * 1.48, mensagens:enviar e conversas:ler: troca o texto de uma mensagem enviada há no máximo 15 min (depois → 409
            * ERR_MENSAGEM_PRAZO_EDICAO). Canal que não edita → 422 ERR_CANAL_NAO_SUPORTADO.

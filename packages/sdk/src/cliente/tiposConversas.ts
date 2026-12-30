@@ -22,6 +22,10 @@ export interface Conversa {
   /** A conexão foi removida: enviar, assumir e alterar → 409 ERR_CONVERSA_SOMENTE_LEITURA. */
   somenteLeitura: boolean;
   ultimaMensagemEm: string | null;
+  /** 1.56, com `mensagens:ler`: a mensagem fixada que vale agora; null = nenhuma. `texto` é resumido. */
+  mensagemFixada?: { id: number; texto: string | null; ate: string | null } | null;
+  /** 1.56: `false` = conversa nova para o WhatsApp, que uma conta limitada não inicia (409 ERR_CONTA_LIMITADA). */
+  clienteJaEscreveu?: boolean;
   criadoEm: string;
   atualizadoEm: string;
 }

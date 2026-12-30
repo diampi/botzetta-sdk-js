@@ -357,6 +357,7 @@ export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
 export type * from "./tiposCanais"; // 1.47: canal trazido por um app
 export type * from "./tiposMensagens"; // 1.48
 export type * from "./tiposConteudo"; // 1.55
+export type * from "./tiposInteracoes"; // 1.56
 export type * from "./tiposMetricas"; // 1.49
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
 export type * from "./tiposDepartamentos"; // 1.45: departamentos
@@ -528,6 +529,8 @@ export interface Mensagem {
   localizacao?: import("./tiposMensagens").LocalizacaoMensagem | null; // 1.48
   /** 1.55: mensagem estruturada; null em texto e mídia comuns, e nas de antes da 1.55. */
   conteudo?: import("./tiposConteudo").ConteudoMensagem | null;
+  /** 1.56: reações, votos, respostas e fixação; null = nada. Quem fez o quê: `mensagens.interacoes`. */
+  interacoes?: import("./tiposInteracoes").InteracoesMensagem | null;
   criadoEm: string;
 }
 

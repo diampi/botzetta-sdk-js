@@ -38,6 +38,8 @@ export const CATALOGO_EVENTOS = {
   "conversa.ligacao-recebida": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Ligação recebida e não atendida" },
   "mensagem.recebida": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem recebida do contato" },
   "mensagem.enviada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem enviada ao contato" },
+  /** 1.56: mudou uma mensagem que já existia: editada, apagada, reação, voto, resposta ou fixação. Veja `contextoMensagemAtualizada`. */
+  "mensagem.atualizada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem alterada" },
   /** 1.54: o WhatsApp limitou a conta da conexão, ou liberou. Veja `contextoLimiteConexao` e `whatsapps.obter()`. */
   "conexao.limite-alterado": { escopo: "whatsapps:ler", recursoTipo: "conexao", rotulo: "Limite para iniciar conversas mudou" }
 } as const satisfies Record<string, { escopo: string | null; recursoTipo: string; rotulo: string }>;
@@ -308,6 +310,33 @@ export function contextoMensagemConversa(evento: Pick<EventoWebhook, "evento" | 
   if ((evento.evento !== "mensagem.recebida" && evento.evento !== "mensagem.enviada") || !c) return null;
   if (typeof c.conversaId !== "number") return null;
   return { ...lerContextoMensagem(c, 0), conversaId: c.conversaId, ticketId: numeroOuNulo(c.ticketId) };
+}
+
+/** 1.56: o que mudou em `mensagem.atualizada`. Versões novas podem acrescentar nomes. */
+export type CampoMensagem = "texto" | "conteudo" | "apagada" | "reacoes" | "votos" | "respostas" | "fixada";
+
+/** Contexto de `mensagem.atualizada` (1.56). A mensagem alterada está em `recurso.id`. */
+export interface ContextoMensagemAtualizada {
+  conversaId: number;
+  /** O contato da conversa, não quem mudou a mensagem. */
+  contatoId: number | null;
+  whatsappId: number | null;
+  /** Slug do app que atende a conversa; null = nenhum. */
+  appResponsavel: string | null;
+  campos: CampoMensagem[];
+}
+
+/** Devolve o contexto tipado de `mensagem.atualizada` (API 1.56 ou mais nova); `null` nos demais casos. */
+export function contextoMensagemAtualizada(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoMensagemAtualizada | null {
+  const c = evento.contexto;
+  if (evento.evento !== "mensagem.atualizada" || !c || typeof c.conversaId !== "number") return null;
+  return {
+    conversaId: c.conversaId,
+    contatoId: numeroOuNulo(c.contatoId),
+    whatsappId: numeroOuNulo(c.whatsappId),
+    appResponsavel: typeof c.appResponsavel === "string" ? c.appResponsavel : null,
+    campos: Array.isArray(c.campos) ? (c.campos as unknown[]).filter((x): x is CampoMensagem => typeof x === "string") : []
+  };
 }
 
 /** 1.46: o que mudou em `conversa.atualizada`. Versões novas podem acrescentar nomes. */

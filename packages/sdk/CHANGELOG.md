@@ -1,5 +1,14 @@
 # @botzetta/sdk
 
+## 2.18.0
+
+### Minor Changes
+
+- **Mudança de comportamento (API 1.56):** reação, voto, resposta de evento e mensagem fixada não chegam mais como mensagem nova (`tipo: "reactionMessage"`) nem geram `mensagem.recebida` ou `mensagem.enviada`. Agora aparecem em `interacoes` da mensagem original. As reações antigas continuam no histórico como estavam.
+- Evento `mensagem.atualizada`, também para mensagem editada ou apagada, e `contextoMensagemAtualizada()`.
+- `interacoes` em cada mensagem do histórico e `mensagens.interacoes(id)`, com quem reagiu, votou ou respondeu.
+- `mensagemFixada` e `clienteJaEscreveu` em cada conversa.
+
 ## 2.17.0
 
 ### Minor Changes

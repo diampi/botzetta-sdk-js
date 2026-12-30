@@ -68,6 +68,13 @@ describe("criarCliente: API 1.48", () => {
     expect(ultima().consulta).toEqual({});
   });
 
+  it("quem reagiu, votou ou respondeu (1.56)", async () => {
+    const dados = [{ tipo: "reacao", emoji: "👍", contatoId: 3, deMim: false, em: "2026-12-30T10:00:00.000Z" }];
+    nucleo.quando("GET", "/mensagens/:id/interacoes", () => ({ dados, pagina: 2, porPagina: 10, total: 11 }));
+    expect((await e().mensagens.interacoes(5, { pagina: 2, porPagina: 10 })).dados).toEqual(dados);
+    expect(ultima()).toMatchObject({ caminho: "/mensagens/5/interacoes", consulta: { pagina: "2", porPagina: "10" } });
+  });
+
   it("contexto da ligação e origem da mensagem", () => {
     const ligacao = { evento: "conversa.ligacao-recebida" as const, contexto: { conexaoId: 1, contatoId: 2, mensagemId: 3 } };
     expect(contextoLigacao(ligacao)).toEqual({ conexaoId: 1, contatoId: 2, mensagemId: 3 });

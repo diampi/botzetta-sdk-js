@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contextoConversa, contextoLimiteConexao, contextoMensagem, contextoMensagemConversa } from "../src/index";
+import { contextoConversa, contextoLimiteConexao, contextoMensagem, contextoMensagemAtualizada, contextoMensagemConversa } from "../src/index";
 
 describe("eventos da API 1.46", () => {
   it("mensagem sem ticket: contextoMensagem ignora, contextoMensagemConversa entrega", () => {
@@ -56,5 +56,15 @@ describe("conexao.limite-alterado (1.54)", () => {
     expect(ler({ novasConversas: "livre", motivo: null })).toEqual({ novasConversas: "livre", motivo: null });
     expect(ler({ novasConversas: "outro", motivo: null })).toBeNull();
     expect(contextoLimiteConexao({ evento: "conversa.criada", contexto: { novasConversas: "livre" } })).toBeNull();
+  });
+});
+
+describe("mensagem.atualizada (1.56)", () => {
+  const contexto = { conversaId: 9, contatoId: 3, whatsappId: 1, appResponsavel: null, campos: ["reacoes"] };
+  it("lê o que mudou; outro evento ou sem conversa → null", () => {
+    expect(contextoMensagemAtualizada({ evento: "mensagem.atualizada", contexto })).toEqual(contexto);
+    expect(contextoMensagemAtualizada({ evento: "mensagem.recebida", contexto })).toBeNull();
+    expect(contextoMensagemAtualizada({ evento: "mensagem.atualizada", contexto: {} })).toBeNull();
+    expect(contextoMensagemConversa({ evento: "mensagem.atualizada", contexto })).toBeNull();
   });
 });
