@@ -21,6 +21,7 @@ export {
   contextoMensagemConversa,
   contextoConversa,
   contextoLigacao,
+  contextoLimiteConexao,
   ehEventoApp,
   type Evento,
   type EventoApp,
@@ -39,5 +40,6 @@ export {
   type CampoConversa,
   type ContextoConversa,
   type ContextoLigacao,
+  type ContextoLimiteConexao,
   type OrigemMensagem
 } from "./eventos";

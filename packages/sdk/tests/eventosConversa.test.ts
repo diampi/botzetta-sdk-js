@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contextoConversa, contextoMensagem, contextoMensagemConversa } from "../src/index";
+import { contextoConversa, contextoLimiteConexao, contextoMensagem, contextoMensagemConversa } from "../src/index";
 
 describe("eventos da API 1.46", () => {
   it("mensagem sem ticket: contextoMensagem ignora, contextoMensagemConversa entrega", () => {
@@ -35,5 +35,16 @@ describe("eventos da API 1.46", () => {
   it("contato excluído (1.51): contatoId vazio e o id anterior", () => {
     const contexto = { conexaoId: 2, contatoId: null, pessoaId: null, tipo: "individual", campos: ["contatoId"], contatoAnteriorId: 4 };
     expect(contextoConversa({ evento: "conversa.atualizada", contexto })).toEqual(contexto);
+  });
+});
+
+describe("conexao.limite-alterado (1.54)", () => {
+  const ler = (contexto: Record<string, string | null>) => contextoLimiteConexao({ evento: "conexao.limite-alterado", contexto });
+  it("lê os três estados; valor desconhecido e outro evento → null", () => {
+    expect(ler({ novasConversas: "bloqueado", motivo: "restricao" })).toEqual({ novasConversas: "bloqueado", motivo: "restricao" });
+    expect(ler({ novasConversas: "perto_do_limite", motivo: "cota" })).toEqual({ novasConversas: "perto_do_limite", motivo: "cota" });
+    expect(ler({ novasConversas: "livre", motivo: null })).toEqual({ novasConversas: "livre", motivo: null });
+    expect(ler({ novasConversas: "outro", motivo: null })).toBeNull();
+    expect(contextoLimiteConexao({ evento: "conversa.criada", contexto: { novasConversas: "livre" } })).toBeNull();
   });
 });

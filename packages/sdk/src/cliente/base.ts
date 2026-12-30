@@ -432,7 +432,10 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
          */
         metricas: criarMetricas((caminho, consulta) => chamar("GET", caminho, c, { consulta, repetivel: false })),
         mensagens: {
-          /** idempotencyKey é obrigatório: repetir a chave nunca reenvia. */
+          /**
+           * idempotencyKey é obrigatório: repetir a chave nunca reenvia. 1.54: conta limitada pelo WhatsApp e destino que nunca
+           * escreveu → 409 ERR_CONTA_LIMITADA, com Retry-After quando há prazo. Nada saiu: repita a mesma chave depois dele.
+           */
           enviar: (p: EnviarMensagem, o: { idempotencyKey: string }) =>
             chamar<MensagemEnviada>("POST", "/mensagens", c, {
               corpo: p,

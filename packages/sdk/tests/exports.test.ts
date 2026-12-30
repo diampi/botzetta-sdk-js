@@ -39,6 +39,7 @@ const RAIZ_EXPORTS = [
   "contextoComplementoPessoa",
   "contextoConversa",
   "contextoLigacao",
+  "contextoLimiteConexao",
   "contextoMensagem",
   "contextoMensagemConversa",
   "criarChaveApp",

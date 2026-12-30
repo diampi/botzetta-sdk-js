@@ -126,15 +126,7 @@ export interface PreviaAniversariantes {
   amostra: { id: number; nome: string }[];
 }
 
-export interface Whatsapp {
-  id: number;
-  nome: string;
-  /** 1.47: `app` = canal trazido por um app; nunca é a conexão padrão e só alcança os contatos do próprio canal. */
-  tipo: "baileys" | "meta" | "app" | string;
-  status: string;
-  canal: string | null;
-  padrao: boolean;
-}
+export type { LimiteConexao, Whatsapp } from "./tiposConexao";
 
 /** Tag de pessoa (GET /tags, escopo pessoas:ler). */
 export interface Tag {
@@ -522,6 +514,8 @@ export interface Mensagem {
   transcricaoNivel: import("./tiposAtendimento").NivelTranscricao | null; // 1.37: alta ≥ 0,80 · media 0,50–0,79 · baixa < 0,50
   midiaId: number | null;
   ack: number | null;
+  /** 1.54: por que não saiu, com `ack` 0. `conversa_recusada`: o WhatsApp não deixou iniciar a conversa; `recusada`: outro motivo. */
+  falha?: "conversa_recusada" | "recusada" | null;
   /** Sempre `false`: nota e recado da equipe não aparecem no histórico da API. */
   interna: boolean;
   editada: boolean;

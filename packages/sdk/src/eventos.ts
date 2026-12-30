@@ -36,7 +36,9 @@ export const CATALOGO_EVENTOS = {
   /** 1.48: ligação perdida, gravada na conversa. Veja `contextoLigacao`. */
   "conversa.ligacao-recebida": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Ligação recebida e não atendida" },
   "mensagem.recebida": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem recebida do contato" },
-  "mensagem.enviada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem enviada ao contato" }
+  "mensagem.enviada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem enviada ao contato" },
+  /** 1.54: o WhatsApp limitou a conta da conexão, ou liberou. Veja `contextoLimiteConexao` e `whatsapps.obter()`. */
+  "conexao.limite-alterado": { escopo: "whatsapps:ler", recursoTipo: "conexao", rotulo: "Limite para iniciar conversas mudou" }
 } as const satisfies Record<string, { escopo: string | null; recursoTipo: string; rotulo: string }>;
 
 export type Evento = keyof typeof CATALOGO_EVENTOS;
@@ -254,6 +256,25 @@ export function contextoLigacao(evento: Pick<EventoWebhook, "evento" | "contexto
   const c = evento.contexto;
   if (evento.evento !== "conversa.ligacao-recebida" || !c) return null;
   return { conexaoId: numeroOuNulo(c.conexaoId), contatoId: numeroOuNulo(c.contatoId), mensagemId: numeroOuNulo(c.mensagemId) };
+}
+
+/** Contexto de `conexao.limite-alterado` (1.54). A conexão (`whatsappId`) está em `recurso.id`. */
+export interface ContextoLimiteConexao {
+  novasConversas: "livre" | "perto_do_limite" | "bloqueado";
+  /** null quando `livre`. */
+  motivo: "restricao" | "cota" | null;
+}
+
+/**
+ * Devolve o contexto tipado de `conexao.limite-alterado` (API 1.54 ou mais nova); `null` nos demais casos. O evento não traz o
+ * prazo e pode chegar repetido ou fora de ordem: antes de agir, leia `limite` em `whatsapps.obter(evento.recurso.id)`.
+ */
+export function contextoLimiteConexao(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoLimiteConexao | null {
+  const c = evento.contexto;
+  if (evento.evento !== "conexao.limite-alterado" || !c) return null;
+  const { novasConversas, motivo } = c;
+  if (novasConversas !== "livre" && novasConversas !== "perto_do_limite" && novasConversas !== "bloqueado") return null;
+  return { novasConversas, motivo: motivo === "restricao" || motivo === "cota" ? motivo : null };
 }
 
 /** 1.46: como `ContextoMensagem`, mas pela conversa. `ticketId` e `ticketStatus` vêm null: a mensagem é da conversa. */

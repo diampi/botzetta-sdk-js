@@ -1,5 +1,17 @@
 # @botzetta/sdk
 
+## 2.16.0
+
+### Minor Changes
+
+- Limite do WhatsApp para iniciar conversas (API 1.54): `whatsapps.listar` e `whatsapps.obter` trazem `limite` (`bloqueado` ou `perto_do_limite`, com o motivo, o prazo e o que resta) e `motivoDesconexao`. Com a conta bloqueada, `mensagens.enviar` para quem nunca escreveu responde 409 `ERR_CONTA_LIMITADA`, com `Retry-After` quando há prazo: guarde e tente depois do prazo.
+- Evento novo `conexao.limite-alterado` (escopo `whatsapps:ler`), com `contextoLimiteConexao(evento)`.
+- Cada mensagem do histórico traz `falha`: `conversa_recusada` ou `recusada` quando não saiu.
+
+### Patch Changes
+
+- 6c95d16: Documentação dos tipos: `mensagem.recebida` e `mensagem.enviada` não trazem mais `ticketId`, então leia esses eventos com `contextoMensagemConversa`; `interna` é sempre `false`; o `ticketId` de `midias.listar` só vem quando a consulta filtra por ele (API 1.52). Nenhum tipo mudou.
+
 ## 2.15.0
 
 ### Minor Changes
