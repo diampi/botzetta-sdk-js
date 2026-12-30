@@ -38,6 +38,16 @@ describe("eventos da API 1.46", () => {
   });
 });
 
+describe("tipoConteudo (1.55)", () => {
+  const ler = (extra: Record<string, string | null>) =>
+    contextoMensagemConversa({ evento: "mensagem.recebida", contexto: { conversaId: 9, contatoId: 3, ...extra } });
+  it("o tipo, null na mensagem comum e ausente em núcleo anterior", () => {
+    expect(ler({ tipoConteudo: "enquete" })?.tipoConteudo).toBe("enquete");
+    expect(ler({ tipoConteudo: null })?.tipoConteudo).toBeNull();
+    expect(ler({})).not.toHaveProperty("tipoConteudo");
+  });
+});
+
 describe("conexao.limite-alterado (1.54)", () => {
   const ler = (contexto: Record<string, string | null>) => contextoLimiteConexao({ evento: "conexao.limite-alterado", contexto });
   it("lê os três estados; valor desconhecido e outro evento → null", () => {

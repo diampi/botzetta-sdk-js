@@ -1,3 +1,5 @@
+import type { ConteudoDoCanal } from "./tiposConteudo";
+
 // API 1.47: canal de conversa trazido por um app (só app interno, escopo canais:receber).
 
 export type StatusConexaoCanal = "conectada" | "desconectada" | "conectando";
@@ -24,6 +26,11 @@ export interface MensagemDoCanal {
   voz?: boolean;
   /** Id, no provedor, da mensagem respondida (recebida ou enviada). */
   citadaId?: string;
+  /**
+   * 1.55: mensagem estruturada. Sem `midiaId`, `texto` continua obrigatório: é o que lê quem não conhece o tipo.
+   * `video_redondo`, `figurinha` e `visualizacao_unica` com `midia` só com `midiaId`. Até 64 KB.
+   */
+  conteudo?: ConteudoDoCanal;
   /** Data e hora ISO 8601 com fuso. */
   enviadaEm: string;
 }

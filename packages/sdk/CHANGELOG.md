@@ -1,5 +1,14 @@
 # @botzetta/sdk
 
+## 2.17.0
+
+### Minor Changes
+
+- Mensagem estruturada (API 1.55): cada mensagem do histórico traz `conteudo` (`ConteudoMensagem`), com enquete, evento, pedido, produto, convite de grupo, botões e listas, resposta escolhida, localização, contatos, álbum, vídeo redondo, figurinha, visualização única e mensagem temporária. `texto` traz sempre um resumo legível: use-o para o tipo que não conhecer.
+- `contextoMensagem` e `contextoMensagemConversa` trazem `tipoConteudo`, para decidir sem buscar a mensagem.
+- `canais.receber` aceita `conteudo` (`ConteudoDoCanal`).
+- `ack` 5: o áudio enviado foi ouvido.
+
 ## 2.16.0
 
 ### Minor Changes

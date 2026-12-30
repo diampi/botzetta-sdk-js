@@ -3,6 +3,7 @@
  * com um POST assinado (JWS com a chave da Plataforma, ver verificarWebhook) que leva SÓ o sinal (tipo + id); os detalhes vêm por GET na API de Plataforma.
  * Sem dependências.
  */
+import type { TipoConteudo } from "./cliente/tiposConteudo";
 
 /**
  * Catálogo v1. `escopo` = escopo de leitura que o app precisa ter (efetivo) para receber o evento;
@@ -238,6 +239,8 @@ export interface ContextoMensagem {
   conversaId?: number;
   /** 1.48, só `mensagem.enviada` gravada sem ticket no núcleo. */
   origem?: OrigemMensagem;
+  /** 1.55: o `tipo` de `conteudo` da mensagem; null = texto ou mídia comum. Podem surgir novos. */
+  tipoConteudo?: TipoConteudo | (string & {}) | null;
 }
 
 /** 1.48: por onde a mensagem saiu: o celular da empresa, a API ou uma tela do Botzetta. Versões novas podem acrescentar. */
@@ -362,6 +365,7 @@ function lerContextoMensagem(c: NonNullable<EventoWebhook["contexto"]>, ticketId
   if ("pessoaId" in c) r.pessoaId = num(c.pessoaId);
   if (typeof c.conversaId === "number") r.conversaId = c.conversaId;
   if (typeof c.origem === "string") r.origem = c.origem as OrigemMensagem;
+  if ("tipoConteudo" in c) r.tipoConteudo = txt(c.tipoConteudo);
   return r;
 }
 

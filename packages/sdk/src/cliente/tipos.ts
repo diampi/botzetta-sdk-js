@@ -356,6 +356,7 @@ export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
 export type * from "./tiposCanais"; // 1.47: canal trazido por um app
 export type * from "./tiposMensagens"; // 1.48
+export type * from "./tiposConteudo"; // 1.55
 export type * from "./tiposMetricas"; // 1.49
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline
 export type * from "./tiposDepartamentos"; // 1.45: departamentos
@@ -513,6 +514,7 @@ export interface Mensagem {
   transcricaoConfianca: number | null; // 1.37: 0–1, só áudio do cliente; null = sem indicador
   transcricaoNivel: import("./tiposAtendimento").NivelTranscricao | null; // 1.37: alta ≥ 0,80 · media 0,50–0,79 · baixa < 0,50
   midiaId: number | null;
+  /** 0 falhou, 1 aguardando, 2 enviada, 3 entregue, 4 lida, 5 reproduzida (áudio ouvido). Nunca volta atrás. */
   ack: number | null;
   /** 1.54: por que não saiu, com `ack` 0. `conversa_recusada`: o WhatsApp não deixou iniciar a conversa; `recusada`: outro motivo. */
   falha?: "conversa_recusada" | "recusada" | null;
@@ -524,6 +526,8 @@ export interface Mensagem {
   citada?: import("./tiposMensagens").MensagemCitada | null; // 1.48
   apagada?: boolean; // 1.48: só vem true com `incluirApagadas`
   localizacao?: import("./tiposMensagens").LocalizacaoMensagem | null; // 1.48
+  /** 1.55: mensagem estruturada; null em texto e mídia comuns, e nas de antes da 1.55. */
+  conteudo?: import("./tiposConteudo").ConteudoMensagem | null;
   criadoEm: string;
 }
 
