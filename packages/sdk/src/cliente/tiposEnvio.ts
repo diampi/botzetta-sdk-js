@@ -17,7 +17,6 @@ export type RecursoConexao =
   | "visualizacao_unica"
   | "gif"
   | "mencoes"
-  | "temporaria"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */
@@ -29,8 +28,6 @@ export interface MarcasEnvio {
    * `@[<contatoId>]`. Exige `contatos:ler`.
    */
   mencoes?: number[];
-  /** Some do WhatsApp depois de 1, 7 ou 90 dias; no Botzetta continua. */
-  temporaria?: { duracaoSegundos: 86400 | 604800 | 7776000 };
 }
 
 /** Texto, uma mídia, álbum, cartão ou encaminhamento: `conteudo` sem `tipo`. */
@@ -57,7 +54,8 @@ export type ConteudoTipado =
   | ({ tipo: "localizacao" } & Omit<FormasConteudo["localizacao"], "precisaoMetros"> & Citavel)
   /**
    * Pede a localização da pessoa, com um botão. `texto` até 1024 caracteres. No WhatsApp por QR Code saem duas mensagens, o texto e o
-   * pedido: a resposta traz `itens` com as duas.
+   * pedido: a resposta traz `itens` com as duas. O que a pessoa manda chega como `localizacao` ou `localizacao_ao_vivo`, sempre
+   * citando o pedido.
    */
   | { tipo: "pedido_localizacao"; texto: string; parametros?: Record<string, string | number> | null }
   /** De 2 a 12 opções diferentes, de até 100 caracteres. Sem `maximoEscolhas`, a pessoa marca quantas quiser. */

@@ -259,7 +259,9 @@ if (recursos?.includes("enquete")) {
 }
 ```
 
-`conteudo.marcas` muda o texto ou a mídia comum: `gif`, `mencoes` (em grupo, com `@[<contatoId>]` no texto; os ids vêm de `conversas.participantes`) e `temporaria`.
+`conteudo.marcas` muda o texto ou a mídia comum: `gif` e `mencoes` (em grupo, com `@[<contatoId>]` no texto; os ids vêm de `conversas.participantes`).
+
+A resposta a um `pedido_localizacao` chega como `localizacao` ou `localizacao_ao_vivo`, sempre citando o pedido.
 
 ### Métricas (API 1.49)
 

@@ -5,7 +5,8 @@
 ### Minor Changes
 
 - `mensagens.enviar` manda novos tipos de mensagem (API 1.57), em `conteudo.tipo`: `localizacao`, `pedido_localizacao`, `enquete`, `evento`, `figurinha`, `video_redondo` e `visualizacao_unica`. Texto e mídia continuam sem `tipo`, como antes.
-- `conteudo.marcas` faz do vídeo um GIF (`gif`), menciona pessoas em grupo (`mencoes`) e manda mensagem temporária (`temporaria`).
+- `conteudo.marcas` faz do vídeo um GIF (`gif`) e menciona pessoas em grupo (`mencoes`).
+- A resposta a um `pedido_localizacao` chega como `localizacao` ou `localizacao_ao_vivo`, sempre citando o pedido.
 - `recursos` em `whatsapps.listar` e `whatsapps.obter`: o que cada conexão faz. O que não está na lista responde 422 `ERR_CANAL_NAO_SUPORTADO`.
 - `conversas.participantes(id)`: quem está no grupo, com o `contatoId` que a menção pede, sem telefone.
 - `respostaAte` em cada conversa: até quando dá para responder na conexão oficial da Meta; `null` quando o canal não tem prazo.

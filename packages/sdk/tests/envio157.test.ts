@@ -21,8 +21,7 @@ const exemplos = {
   video_redondo: { tipo: "video_redondo", midiaIds: [311] },
   visualizacao_unica: { tipo: "visualizacao_unica", midiaIds: [310], texto: "Só uma vez" },
   gif: { texto: "Olha", midiaIds: [312], marcas: { gif: true } },
-  mencoes: { texto: "Oi @[1201]", marcas: { mencoes: [1201] } },
-  temporaria: { texto: "Some em 1 dia", marcas: { temporaria: { duracaoSegundos: 86400 } } }
+  mencoes: { texto: "Oi @[1201]", marcas: { mencoes: [1201] } }
 } satisfies Record<string, ConteudoParaEnviar>;
 
 let nucleo: NucleoFalso;
