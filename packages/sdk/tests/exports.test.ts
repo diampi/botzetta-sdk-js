@@ -58,6 +58,7 @@ const RAIZ_EXPORTS = [
   "renovarToken",
   "revogarToken",
   "servirJwks",
+  "textoDeReserva",
   "tokenDoCabecalho",
   "trocarCodigo",
   "urlTokenEndpoint",

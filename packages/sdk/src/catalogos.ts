@@ -2,6 +2,8 @@
 // (pode ser importado em qualquer ambiente, inclusive no navegador). A raiz reexporta tudo.
 export { CABECALHO_VERSAO_API, PLATAFORMA_ISS, PREFIXO_API, VERSAO_API } from "./constantes";
 export { ESCOPOS, CATALOGO_ESCOPOS, ESCOPOS_SO_CHAVE, ESCOPOS_SO_INTERNO, type Escopo, type RiscoEscopo } from "./escopos";
+// 1.59: a prévia de uma tela mostra o mesmo texto que a API manda.
+export { textoDeReserva, type MensagemComOpcoes } from "./interativa";
 export {
   CATALOGO_EVENTOS,
   EVENTOS,

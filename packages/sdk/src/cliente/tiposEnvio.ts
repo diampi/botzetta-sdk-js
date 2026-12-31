@@ -2,7 +2,10 @@
 import type { FormasConteudo } from "./tiposConteudo";
 import type { ConteudoExtra } from "./tiposMensagens";
 
-/** Nomes de `Whatsapp.recursos`. Podem surgir novos. */
+/**
+ * Nomes de `Whatsapp.recursos`. Podem surgir novos. 1.59: `botoes`, `botao_link`, `botao_ligar`, `botao_copiar` e `lista` querem
+ * dizer "com botão de verdade"; sem eles, a mensagem `interativa` sai em texto, com as opções numeradas, e nunca é recusada.
+ */
 export type RecursoConexao =
   | "album"
   | "encaminhar"
@@ -21,6 +24,11 @@ export type RecursoConexao =
   | "voto"
   | "resposta_evento"
   | "fixacao"
+  | "botoes"
+  | "botao_link"
+  | "botao_ligar"
+  | "botao_copiar"
+  | "lista"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */
@@ -51,6 +59,34 @@ export interface ConteudoComum extends ConteudoExtra {
 
 /** Responde citando esta mensagem. Só com destino `{ conversaId }`, e a mensagem tem de ser da mesma conversa. */
 type Citavel = Pick<ConteudoExtra, "citadaId">;
+
+/** 1.59: a pessoa responde tocando, ou digitando o número ou o título. `titulo` até 20 caracteres; na lista, 24. */
+export interface OpcaoDeResposta {
+  /** De 1 a 200 caracteres, diferente em cada opção. Volta em `resposta_interativa.opcaoId`, e a pessoa pode vê-lo. */
+  id: string;
+  titulo: string;
+  acao: "responder";
+}
+
+/** 1.59: `titulo` até 20 caracteres. */
+export interface OpcaoDeAcao {
+  id?: string;
+  titulo: string;
+  acao: "link" | "ligar" | "copiar";
+  /** `link`: endereço `https`. `ligar`: telefone com `+` e DDI. `copiar`: até 512 caracteres; nunca senha nem código de acesso. */
+  valor: string;
+}
+
+interface PerguntaInterativa {
+  tipo: "interativa";
+  /** Até 60 caracteres. */
+  titulo?: string;
+  /** De 1 a 1024 caracteres, já com as variáveis e a assinatura. */
+  texto: string;
+  /** Até 60 caracteres. */
+  rodape?: string;
+  parametros?: Record<string, string | number> | null;
+}
 
 /** 1.57: `conteudo` com `tipo`. Conexão que não o tem em `recursos` → 422 `ERR_CANAL_NAO_SUPORTADO`. */
 export type ConteudoTipado =
@@ -85,6 +121,19 @@ export type ConteudoTipado =
       texto?: string | null;
       parametros?: Record<string, string | number> | null;
       voz?: boolean;
+    } & Citavel)
+  /**
+   * 1.59, só em conversa individual. De 1 a 10 `responder`, ou de 1 a 3 ações (no máximo 1 `copiar`), sem misturar.
+   * `midiaIds`: 1 imagem (JPG, PNG ou WebP, até 5 MB) ou vídeo MP4 (até 16 MB) no alto. Onde não há botão, sai em texto:
+   * veja `conteudo.apresentacao` na resposta.
+   */
+  | (PerguntaInterativa & { formato?: "botoes"; midiaIds?: [number]; opcoes: (OpcaoDeResposta | OpcaoDeAcao)[] } & Citavel)
+  /** 1.59, só em conversa individual. De 1 a 10 linhas. `descricao` até 72 caracteres; `secao` até 24, em todas ou em nenhuma. */
+  | (PerguntaInterativa & {
+      formato: "lista";
+      opcoes: (OpcaoDeResposta & { descricao?: string; secao?: string })[];
+      /** O que se lê no botão que abre a lista, até 20 caracteres. Sem ele, "Ver opções". */
+      botaoLista?: string;
     } & Citavel);
 
 /** Os campos do conteúdo comum que o tipo não tem ficam declarados como ausentes: ler `conteudo.texto` continua compilando. */

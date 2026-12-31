@@ -278,6 +278,34 @@ await empresa.mensagens.retirarReacao(mensagemId); // também: retirarVoto e des
 
 Repetir o que já vale não envia de novo. Se a mensagem não aceita a ação, o erro é `ERR_ACAO_INDISPONIVEL`, com o porquê em `erro.motivo`. Antes de mostrar a ação, confira `recursos` da conexão: `reacao`, `voto`, `resposta_evento` e `fixacao`.
 
+### Botões e listas (API 1.59)
+
+A pessoa toca na opção, ou digita o número ou o título. Só em conversa individual.
+
+```ts
+const { mensagemId, conteudo } = await empresa.mensagens.enviar(
+  {
+    whatsappId: conexaoId,
+    destino: { conversaId },
+    conteudo: {
+      tipo: "interativa",
+      texto: "Confirma amanhã às 10h?",
+      opcoes: [
+        { id: "confirmar", titulo: "Confirmar", acao: "responder" },
+        { id: "remarcar", titulo: "Remarcar", acao: "responder" }
+      ]
+    }
+  },
+  { idempotencyKey }
+);
+```
+
+- **Ações:** `link`, `ligar` e `copiar`, com `valor`, no lugar de `responder`. **Lista:** `formato: "lista"`, com `descricao` e `secao` em cada opção.
+- Onde não há botão de verdade, sai em texto (`1. Confirmar`), e `conteudo.apresentacao` vem `texto`. `textoDeReserva(conteudo)`, de `@botzetta/sdk/catalogos`, devolve esse texto para uma prévia.
+- **A escolha** chega em `mensagem.recebida` com `tipoConteudo: "resposta_interativa"`. Confira que `conteudo.mensagemId` é o da pergunta: sem ele, a opção não foi conferida.
+- O digitado vale para a última mensagem da empresa, por 24 horas: mande a pergunta por último.
+- O `opcaoId` passa pelo aparelho da pessoa. Não ponha segredo nele e confira a quem pertence o que ele aponta.
+
 ### Métricas (API 1.49)
 
 `metricas` devolve totais e tempos da empresa, com `metricas:ler`. São ids e números: os nomes vêm de `usuarios`, `departamentos` e `whatsapps`.

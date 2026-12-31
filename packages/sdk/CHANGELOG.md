@@ -1,5 +1,15 @@
 # @botzetta/sdk
 
+## 2.21.0
+
+### Minor Changes
+
+- `mensagens.enviar` manda botões e listas (API 1.59), em `conteudo.tipo: "interativa"`: `formato` `botoes` (respostas, ou link, ligar e copiar) e `lista`. Onde não há botão de verdade a mensagem sai em texto, com as opções numeradas, e a resposta diz isso em `conteudo.apresentacao`.
+- A escolha chega como `resposta_interativa` por toque ou digitada (o número ou o título), com o mesmo `opcaoId`. `mensagemId` diz qual pergunta foi respondida e só vem quando a opção foi conferida: sem ele, não aja pela resposta. `digitada: true` quando veio por texto.
+- `interativa` recebida ou gravada ganha `formato`, `titulo` e `opcoes[].secao`.
+- `textoDeReserva`, também em `@botzetta/sdk/catalogos`: o texto que a API manda onde não há botão, para mostrar numa prévia.
+- `recursos` da conexão ganha `botoes`, `botao_link`, `botao_ligar`, `botao_copiar` e `lista`: o que sai com botão de verdade.
+
 ## 2.20.0
 
 ### Minor Changes

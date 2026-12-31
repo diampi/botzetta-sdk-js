@@ -20,6 +20,8 @@ export interface OpcaoInterativa {
   acao: "responder" | "link" | "ligar" | "copiar";
   /** O link, o telefone ou o texto a copiar. */
   valor?: string;
+  /** 1.59: o grupo da opção na lista. */
+  secao?: string;
 }
 
 interface PontoMensagem {
@@ -75,12 +77,27 @@ export interface FormasConteudo {
   convite_grupo: { grupo?: string; link?: string; expiraEm?: string; mensagem?: string };
   /** Mensagem com botões, lista ou carrossel (`cartoes`). */
   interativa: {
+    /** 1.59. */
+    formato?: "botoes" | "lista" | "carrossel";
+    /** 1.59, só na enviada pela API: `nativa` = com botão de verdade; `texto` = as opções foram escritas no texto. */
+    apresentacao?: "nativa" | "texto";
+    /** 1.59. */
+    titulo?: string;
     texto?: string;
     rodape?: string;
     opcoes: OpcaoInterativa[];
     cartoes?: { texto?: string; rodape?: string; opcoes: OpcaoInterativa[] }[];
   };
-  resposta_interativa: { opcaoId?: string; titulo?: string; origem: "botao" | "lista" | "formulario" };
+  /** A escolha da pessoa, por toque ou (1.59) digitada. O id vem do aparelho dela: não aja sem `mensagemId`. */
+  resposta_interativa: {
+    opcaoId?: string;
+    titulo?: string;
+    origem: "botao" | "lista" | "formulario";
+    /** 1.59: id da pergunta respondida. Só vem quando o Botzetta conferiu que a opção é dela. */
+    mensagemId?: number;
+    /** 1.59: a pessoa digitou o número ou o título. O que ela escreveu continua em `texto` da mensagem. */
+    digitada?: true;
+  };
   localizacao: PontoMensagem;
   /** Só o ponto recebido, sem o trajeto. */
   localizacao_ao_vivo: PontoMensagem;
@@ -112,10 +129,10 @@ export type ConteudoMensagem = {
   [T in TipoConteudo]: { tipo: T; marcas?: MarcasMensagem } & FormasConteudo[T];
 }[TipoConteudo];
 
-/** O que `canais.receber` aceita: sem os tipos e as marcas que só o Botzetta preenche. */
+/** O que `canais.receber` aceita: sem os tipos, os campos e as marcas que só o Botzetta preenche. */
 export type ConteudoDoCanal = {
   [T in Exclude<TipoConteudo, "indisponivel" | "desconhecida" | "midia" | "texto">]: {
     tipo: T;
     marcas?: Pick<MarcasMensagem, "temporaria" | "gif">;
-  } & FormasConteudo[T];
+  } & Omit<FormasConteudo[T], "apresentacao" | "mensagemId" | "digitada">;
 }[Exclude<TipoConteudo, "indisponivel" | "desconhecida" | "midia" | "texto">];
