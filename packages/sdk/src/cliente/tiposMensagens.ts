@@ -22,10 +22,13 @@ export interface ConteudoExtra {
   album?: boolean;
 }
 
-/** 1.48: resultado de uma mídia do álbum. */
+/** 1.48: resultado de uma mídia do álbum ou, desde 1.57, de uma das duas mensagens do pedido de localização. */
 export interface ItemAlbum {
-  midiaId: number;
-  /** `null` = esta mídia não saiu. Repetir a chamada com a mesma chave não a envia. */
+  /** `null` no pedido de localização, que não tem mídia. */
+  midiaId: number | null;
+  /** 1.57: id da mensagem no Botzetta. */
+  mensagemId?: number | null;
+  /** `null` = esta não saiu. Repetir a chamada com a mesma chave não a envia. */
   whatsappMensagemId: string | null;
 }
 

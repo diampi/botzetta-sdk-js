@@ -240,6 +240,27 @@ const faltou = itens?.filter(i => !i.whatsappMensagemId); // o que não saiu; re
 
 Nem todo canal faz tudo: o que ele não faz responde 422 `ERR_CANAL_NAO_SUPORTADO`.
 
+### Tipos de mensagem (API 1.57)
+
+`conteudo.tipo` manda localização, enquete, evento, figurinha e outros. `recursos` diz o que cada conexão faz: confira antes de enviar.
+
+```ts
+const { recursos } = await e.whatsapps.obter(conexaoId);
+if (recursos?.includes("enquete")) {
+  const { mensagemId, conteudo } = await e.mensagens.enviar(
+    {
+      whatsappId: conexaoId,
+      destino: { conversaId },
+      conteudo: { tipo: "enquete", pergunta: "Qual dia?", opcoes: [{ texto: "Segunda" }, { texto: "Terça" }], maximoEscolhas: 1 }
+    },
+    { idempotencyKey }
+  );
+  // Os votos chegam em `interacoes` da mensagem, com o `id` de cada opção de `conteudo.opcoes`.
+}
+```
+
+`conteudo.marcas` muda o texto ou a mídia comum: `gif`, `mencoes` (em grupo, com `@[<contatoId>]` no texto; os ids vêm de `conversas.participantes`) e `temporaria`.
+
 ### Métricas (API 1.49)
 
 `metricas` devolve totais e tempos da empresa, com `metricas:ler`. São ids e números: os nomes vêm de `usuarios`, `departamentos` e `whatsapps`.

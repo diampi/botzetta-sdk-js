@@ -231,16 +231,8 @@ export interface EnviarMensagem {
    * conexão dela, senão 400), sem `ticket` nem `assinarComoUsuarioId`.
    */
   destino: { pessoaId: number } | { numero: string } | { contatoId: number } | { conversaId: number };
-  conteudo: import("./tiposMensagens").ConteudoExtra & {
-    texto?: string | null;
-    parametros?: Record<string, string | number> | null;
-    /** No máximo 1 mídia. */
-    midiaIds?: number[] | null;
-    /** 1.25: a mídia (exatamente 1, `audio/*`; prefira OGG/Opus) sai como mensagem de voz. Senão → 400. */
-    voz?: boolean;
-    /** 1.25, só com `voz`: texto do áudio, gravado como transcrição na conversa do ticket (até 4096). */
-    transcricao?: string | null;
-  };
+  /** Sem `tipo`, texto e mídia; 1.57: com `tipo`, localização, enquete, evento, figurinha e outros. */
+  conteudo: import("./tiposEnvio").ConteudoParaEnviar;
   usuarioId?: number | null;
   /**
    * 1.1 com destino { contatoId }; 1.16 também com { pessoaId }; nunca com { numero } (400). Abre (ou
@@ -264,14 +256,18 @@ export interface EnviarMensagem {
 
 export interface MensagemEnviada {
   whatsappMensagemId: string;
+  /** 1.57: id da mensagem no Botzetta, o mesmo do histórico. `null` = saiu, mas não foi gravada. */
+  mensagemId?: number | null;
   status: "enviada";
+  /** 1.57, só com `conteudo.tipo` ou `conteudo.marcas`: como ficou gravado. Na enquete, traz o `id` de cada opção. */
+  conteudo?: import("./tiposConteudo").ConteudoMensagem;
   /** 1.1: ticket usado quando `ticket.abrir` (com { contatoId } ou, desde 1.16, { pessoaId }). */
   ticketId?: number | null;
   /** 1.46: conversa em que a mensagem foi gravada. */
   conversaId?: number;
   /** 1.46: null = `ticket.abrir` foi pedido, mas a empresa não tem atendimento. */
   ticket?: null;
-  /** 1.48: só no álbum, uma linha por mídia. */
+  /** 1.48: no álbum, uma linha por mídia. 1.57: no pedido de localização em duas mensagens, o texto e o pedido. */
   itens?: import("./tiposMensagens").ItemAlbum[];
 }
 
@@ -357,6 +353,7 @@ export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
 export type * from "./tiposCanais"; // 1.47: canal trazido por um app
 export type * from "./tiposMensagens"; // 1.48
 export type * from "./tiposConteudo"; // 1.55
+export type * from "./tiposEnvio"; // 1.57
 export type * from "./tiposInteracoes"; // 1.56
 export type * from "./tiposMetricas"; // 1.49
 export type * from "./tiposCrm"; // 1.33: janela comercial do pipeline

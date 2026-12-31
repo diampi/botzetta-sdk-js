@@ -26,8 +26,20 @@ export interface Conversa {
   mensagemFixada?: { id: number; texto: string | null; ate: string | null } | null;
   /** 1.56: `false` = conversa nova para o WhatsApp, que uma conta limitada não inicia (409 ERR_CONTA_LIMITADA). */
   clienteJaEscreveu?: boolean;
+  /**
+   * 1.57: até quando dá para responder; null = o canal não tem prazo. Data que já passou = prazo fechado, e o envio responde
+   * 422 ERR_JANELA_FECHADA. Abre de novo quando o cliente escreve.
+   */
+  respostaAte?: string | null;
   criadoEm: string;
   atualizadoEm: string;
+}
+
+/** 1.57: quem está no grupo. `contatoId` null = não é contato da empresa, e não pode ser mencionado. */
+export interface ParticipanteGrupo {
+  contatoId: number | null;
+  /** null = não é contato ou não tem nome. */
+  nome: string | null;
 }
 
 export interface ListarConversasParams {

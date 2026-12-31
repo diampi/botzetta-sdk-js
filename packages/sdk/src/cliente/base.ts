@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { NucleoErro } from "../erros/NucleoErro";
 import { CABECALHO_VERSAO_API, PREFIXO_API, VERSAO_API } from "../constantes";
 import { baseSegura } from "../url";
+import { criarConversas, type Chamadas } from "./conversas";
+import { esperaDoEnvio } from "./envio";
 import { criarMetricas, csv } from "./metricas";
 import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
@@ -18,8 +20,8 @@ import type {
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
   IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
-  CriarDepartamento, DadosDepartamento, Departamento, Conversa, DadosConversa, ListarConversasParams, MensagemConversa,
-  ConexaoCanal, MensagemDoCanal, SituacaoDoCanal, CriarConversa, BuscarMensagensParams, MensagemEncontrada,
+  CriarDepartamento, DadosDepartamento, Departamento, MensagemConversa,
+  ConexaoCanal, MensagemDoCanal, SituacaoDoCanal, BuscarMensagensParams, MensagemEncontrada,
   HistoricoConversaParams, InteracaoDeMensagem, MensagemEditada, TranscricaoPedida, EventoTicket, ListarUsuariosParams
 } from "./tipos";
 
@@ -174,6 +176,11 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
       // POST que cria registro ou envia mensagem: Idempotency-Key obrigatória (repetir a chave nunca duplica).
       const criar = <T>(caminho: string, corpo: unknown, o: { idempotencyKey: string }) =>
         chamar<T>("POST", caminho, c, { corpo, idempotencyKey: o.idempotencyKey, repetivel: true });
+      const chamadas: Chamadas = {
+        obter: (caminho, consulta, esperaMinimaMs) => chamar("GET", caminho, c, { consulta, repetivel: true, esperaMinimaMs }),
+        escrever,
+        criar
+      };
       const historico = <T = Mensagem>(base: string) => (p: HistoricoParams = {}) => get<PaginaCursor<T>>(base, { cursor: p.cursor, limite: p.limite });
       /** Segue o cursor até o fim (mais novas primeiro). */
       async function* percorrer<T = Mensagem>(base: string, p: Omit<HistoricoParams, "cursor"> = {}): AsyncGenerator<T> {
@@ -323,36 +330,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
          * Conversas da empresa (1.46): a troca com um cliente ou grupo em uma conexão, com ou sem ticket. Ler:
          * conversas:ler. Alterar, assumir e liberar: conversas:escrever. As mensagens ficam em `historico.daConversa`.
          */
-        conversas: {
-          listar: (p: ListarConversasParams = {}) =>
-            get<Paginado<Conversa>>("/conversas", {
-              conexaoId: p.conexaoId,
-              contatoId: p.contatoId,
-              pessoaId: p.pessoaId,
-              tipo: p.tipo,
-              atualizadoDesde: p.atualizadoDesde,
-              pagina: p.pagina,
-              porPagina: p.porPagina
-            }),
-          /** Id de uma conversa que foi unificada a outra → devolve a que ficou (confira o `id`). */
-          obter: (id: number) => get<Conversa>(`/conversas/${id}`),
-          /**
-           * 1.48, conversas:escrever e contatos:ler: a conversa deste contato nesta conexão, criada se faltar. Não manda nada
-           * ao cliente. Contato de outro canal → 422 ERR_DESTINO_SEM_CANAL.
-           */
-          criar: (dados: CriarConversa, o: { idempotencyKey: string }) => criar<Conversa>("/conversas", dados, o),
-          /** 1.48, conversas:escrever: marca as recebidas como lidas no Botzetta. O cliente não é avisado. */
-          marcarLida: (id: number) => escrever<void>("POST", `/conversas/${id}/lida`),
-          atualizar: (id: number, dados: DadosConversa) => escrever<Conversa>("PATCH", `/conversas/${id}`, dados),
-          /**
-           * Só app interno (parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO). O app passa a atender a conversa; com ticket em
-           * aberto valem as regras de `tickets.assumir`. Outro app → 409 ERR_CONVERSA_COM_OUTRO_APP; empresa com atendimento
-           * e sem ticket em aberto → 409 ERR_CONVERSA_SEM_TICKET. Idempotente.
-           */
-          assumir: (id: number) => escrever<Conversa>("POST", `/conversas/${id}/assumir`),
-          /** Só app interno. Idempotente; de outro app → 409. */
-          liberar: (id: number) => escrever<Conversa>("POST", `/conversas/${id}/liberar`)
-        },
+        conversas: criarConversas(chamadas),
         /**
          * 1.47, canais:receber — só app interno que declara `canal` no manifesto. Só as conexões do canal do próprio app:
          * qualquer outra responde 404.
@@ -438,7 +416,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
               corpo: p,
               idempotencyKey: o.idempotencyKey,
               repetivel: true,
-              ...(p.conteudo.album ? { esperaMinimaMs: 120_000 } : {})
+              ...esperaDoEnvio(p.conteudo)
             }),
           /** 1.48, mensagens:ler: ids das mensagens que contêm o texto, mais novas primeiro. */
           buscar: (p: BuscarMensagensParams) => get<PaginaCursor<MensagemEncontrada>>("/mensagens", { ...p }),

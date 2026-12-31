@@ -1,5 +1,19 @@
 # @botzetta/sdk
 
+## 2.19.0
+
+### Minor Changes
+
+- `mensagens.enviar` manda novos tipos de mensagem (API 1.57), em `conteudo.tipo`: `localizacao`, `pedido_localizacao`, `enquete`, `evento`, `figurinha`, `video_redondo` e `visualizacao_unica`. Texto e mídia continuam sem `tipo`, como antes.
+- `conteudo.marcas` faz do vídeo um GIF (`gif`), menciona pessoas em grupo (`mencoes`) e manda mensagem temporária (`temporaria`).
+- `recursos` em `whatsapps.listar` e `whatsapps.obter`: o que cada conexão faz. O que não está na lista responde 422 `ERR_CANAL_NAO_SUPORTADO`.
+- `conversas.participantes(id)`: quem está no grupo, com o `contatoId` que a menção pede, sem telefone.
+- `respostaAte` em cada conversa: até quando dá para responder na conexão oficial da Meta; `null` quando o canal não tem prazo.
+- A resposta traz `mensagemId`, o id da mensagem no Botzetta, e `conteudo`, como ficou gravado.
+- Só tipos: `ItemAlbum.midiaId` pode ser `null`, no pedido de localização que sai em duas mensagens.
+- O envio com arquivo a converter (figurinha, GIF, vídeo redondo, visualização única) espera até 45 s, mesmo com `timeoutMs` menor.
+- O app que usa os tipos novos precisa da API 1.57: versões anteriores ignoram `tipo` e `marcas` e mandam só o texto e a mídia. Confira `recursos` antes de enviar.
+
 ## 2.18.0
 
 ### Minor Changes

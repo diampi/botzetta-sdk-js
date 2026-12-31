@@ -10,6 +10,8 @@ export interface Whatsapp {
   limite?: LimiteConexao | null;
   /** 1.54: por que a conexão parou (ex.: `desconectada_no_celular`, `banida_temporaria`); null = sem falha. Podem surgir novos. */
   motivoDesconexao?: string | null;
+  /** 1.57: o que a conexão faz além de texto e uma mídia. O que não está na lista responde 422 em `mensagens.enviar`. */
+  recursos?: import("./tiposEnvio").RecursoConexao[];
 }
 
 /** 1.54: o WhatsApp limitou a conta. Quem já escreveu para a conexão, e grupo, continuam recebendo. */
