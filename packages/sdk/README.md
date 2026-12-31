@@ -306,6 +306,27 @@ const { mensagemId, conteudo } = await empresa.mensagens.enviar(
 - O digitado vale para a última mensagem da empresa, por 24 horas: mande a pergunta por último.
 - O `opcaoId` passa pelo aparelho da pessoa. Não ponha segredo nele e confira a quem pertence o que ele aponta.
 
+### Grupos (API 1.60)
+
+O grupo é uma conversa: use o `conversaId`. Exige `conversas:ler`, e a conexão precisa ter `grupo` em `recursos`.
+
+```ts
+const grupo = await e.conversas.grupo(conversaId);
+const { dados } = await e.conversas.participantes(conversaId);
+const administradores = dados.filter(p => p.administrador && !p.daConexao);
+```
+
+O `id` do participante vale só dentro da conversa, e o telefone de quem está no grupo não sai. A maioria é gente que nunca falou com a empresa: não use a lista para divulgação.
+
+Para acompanhar mudanças, assine `grupo.atualizado` e `grupo.participantes-alterados`, em vez de consultar de tempos em tempos:
+
+```ts
+const mudou = contextoGrupo(evento); // { campos: ["nome"], ... }
+const pessoas = contextoParticipantesGrupo(evento); // { acao: "saiu", total: 1, participantes: [{ id, contatoId }], ... }
+```
+
+Os eventos podem repetir ou chegar fora de ordem: leia o grupo antes de agir.
+
 ### Métricas (API 1.49)
 
 `metricas` devolve totais e tempos da empresa, com `metricas:ler`. São ids e números: os nomes vêm de `usuarios`, `departamentos` e `whatsapps`.

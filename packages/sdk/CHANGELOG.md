@@ -1,5 +1,15 @@
 # @botzetta/sdk
 
+## 2.22.0
+
+### Minor Changes
+
+- `conversas.grupo(id)` (API 1.60): nome, descrição, foto, regras, mensagens temporárias e se a conexão participa e administra. Só leitura.
+- `conversas.participantes(id)` ganha `id`, `administrador`, `criador` e `daConexao`. O `id` vale só dentro da conversa. Continua sem telefone.
+- Eventos `grupo.atualizado` e `grupo.participantes-alterados`, com `contextoGrupo` e `contextoParticipantesGrupo`.
+- `recursos` da conexão ganha `grupo`, e a conexão ganha `grupos`: `recebe`, `administra` e `pausadoAte`.
+- Só tipos: um valor de `EventoWebhook.contexto` pode ser uma lista de `{ id, contatoId }`.
+
 ## 2.21.0
 
 ### Minor Changes

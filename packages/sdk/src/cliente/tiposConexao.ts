@@ -12,6 +12,15 @@ export interface Whatsapp {
   motivoDesconexao?: string | null;
   /** 1.57: o que a conexão faz além de texto e uma mídia. O que não está na lista responde 422 em `mensagens.enviar`. */
   recursos?: import("./tiposEnvio").RecursoConexao[];
+  /** 1.60: grupos nesta conexão. */
+  grupos?: {
+    /** A conexão aceita grupos. Desligado, nada de grupo chega. */
+    recebe: boolean;
+    /** A empresa deixa os apps administrarem os grupos. */
+    administra: boolean;
+    /** Administração em pausa até esta data (ISO 8601); null = sem pausa. */
+    pausadoAte: string | null;
+  };
 }
 
 /** 1.54: o WhatsApp limitou a conta. Quem já escreveu para a conexão, e grupo, continuam recebendo. */

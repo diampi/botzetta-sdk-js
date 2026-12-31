@@ -29,6 +29,8 @@ export type RecursoConexao =
   | "botao_ligar"
   | "botao_copiar"
   | "lista"
+  /** 1.60: `conversas.grupo` e os dados de administração em `conversas.participantes`. */
+  | "grupo"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */

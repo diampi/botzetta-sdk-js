@@ -1,4 +1,4 @@
-import type { Conversa, CriarConversa, DadosConversa, ListarConversasParams, Paginado, ParticipanteGrupo } from "./tipos";
+import type { Conversa, CriarConversa, DadosConversa, Grupo, ListarConversasParams, Paginado, ParticipanteGrupo } from "./tipos";
 
 /** As chamadas do cliente, já com o contexto da empresa. */
 export interface Chamadas {
@@ -26,6 +26,11 @@ export const criarConversas = ({ obter, escrever, criar }: Chamadas) => ({
    * ir em `conteudo.marcas.mencoes`. Sem telefone. Individual → 400; conexão fora do ar → 409 ERR_WHATSAPP_DESCONECTADO.
    */
   participantes: (id: number) => obter<{ dados: ParticipanteGrupo[] }>(`/conversas/${id}/participantes`, undefined, 30_000),
+  /**
+   * 1.60: os dados do grupo, lidos do WhatsApp (guardados por até 1 h). Individual → 400; canal sem grupo → 422. Reler demais →
+   * 429 ERR_LIMITE_GRUPOS: espere os eventos `grupo.*` em vez de consultar de tempos em tempos.
+   */
+  grupo: (id: number) => obter<Grupo>(`/conversas/${id}/grupo`, undefined, 30_000),
   /**
    * 1.48, conversas:escrever e contatos:ler: a conversa deste contato nesta conexão, criada se faltar. Não manda nada
    * ao cliente. Contato de outro canal → 422 ERR_DESTINO_SEM_CANAL.

@@ -41,7 +41,11 @@ export const CATALOGO_EVENTOS = {
   /** 1.56: mudou uma mensagem que já existia: editada, apagada, reação, voto, resposta ou fixação. Veja `contextoMensagemAtualizada`. */
   "mensagem.atualizada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem alterada" },
   /** 1.54: o WhatsApp limitou a conta da conexão, ou liberou. Veja `contextoLimiteConexao` e `whatsapps.obter()`. */
-  "conexao.limite-alterado": { escopo: "whatsapps:ler", recursoTipo: "conexao", rotulo: "Limite para iniciar conversas mudou" }
+  "conexao.limite-alterado": { escopo: "whatsapps:ler", recursoTipo: "conexao", rotulo: "Limite para iniciar conversas mudou" },
+  /** 1.60: mudou o grupo da conversa: nome, foto, regras... Veja `contextoGrupo`. */
+  "grupo.atualizado": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Grupo alterado" },
+  /** 1.60: alguém entrou, saiu, foi removido, promovido ou rebaixado. Veja `contextoParticipantesGrupo`. */
+  "grupo.participantes-alterados": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Participantes do grupo mudaram" }
 } as const satisfies Record<string, { escopo: string | null; recursoTipo: string; rotulo: string }>;
 
 export type Evento = keyof typeof CATALOGO_EVENTOS;
@@ -89,7 +93,7 @@ export interface EventoWebhook {
    * mudou a própria pessoa (1.13), os nomes dos campos em `campos` (veja `contextoCamposPessoa`). Nunca dado pessoal.
    * 1.24: valores `boolean` (ex.: `primeiraMensagem` e `iaDesativada` em `mensagem.recebida`; veja `contextoMensagem`).
    */
-  contexto?: Record<string, number | number[] | string | string[] | boolean | null>;
+  contexto?: Record<string, number | number[] | string | string[] | boolean | null | ParticipanteDoEvento[]>;
   /** ISO 8601. Use para ordenar. */
   ocorridoEm: string;
 }
@@ -287,6 +291,82 @@ export type ContextoMensagemConversa = Omit<ContextoMensagem, "ticketId" | "conv
   conversaId: number;
   ticketId: number | null;
 };
+
+/** 1.60: o que mudou em `grupo.atualizado`. Versões novas podem acrescentar nomes. */
+export type CampoGrupo =
+  | "nome"
+  | "descricao"
+  | "foto"
+  | "regras"
+  | "temporaria"
+  | "convite"
+  | "suspenso"
+  /** A conexão entrou no grupo ou deixou de estar nele. */
+  | "participa"
+  /** A conexão virou administradora ou deixou de ser. */
+  | "administra";
+
+/** Contexto de `grupo.atualizado` (1.60). A conversa do grupo está em `recurso.id`. */
+export interface ContextoGrupo {
+  contatoId: number | null;
+  whatsappId: number | null;
+  campos: CampoGrupo[];
+}
+
+/**
+ * Devolve o contexto tipado de `grupo.atualizado` (API 1.60 ou mais nova); `null` nos demais casos. O evento pode repetir ou chegar
+ * fora de ordem e não traz o valor novo: leia `conversas.grupo(evento.recurso.id)`.
+ */
+export function contextoGrupo(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoGrupo | null {
+  const c = evento.contexto;
+  if (evento.evento !== "grupo.atualizado" || !c) return null;
+  return {
+    contatoId: numeroOuNulo(c.contatoId),
+    whatsappId: numeroOuNulo(c.whatsappId),
+    campos: Array.isArray(c.campos) ? (c.campos as unknown[]).filter((x): x is CampoGrupo => typeof x === "string") : []
+  };
+}
+
+/** 1.60: `id` é o mesmo de `conversas.participantes`; `contatoId` null = não é contato da empresa. */
+export interface ParticipanteDoEvento {
+  id: string;
+  contatoId: number | null;
+}
+
+/** `saiu` = por conta própria; `removido` = por um administrador. */
+export type AcaoParticipantesGrupo = "entrou" | "saiu" | "removido" | "promovido" | "rebaixado";
+
+/** Contexto de `grupo.participantes-alterados` (1.60). A conversa do grupo está em `recurso.id`. */
+export interface ContextoParticipantesGrupo {
+  contatoId: number | null;
+  whatsappId: number | null;
+  acao: AcaoParticipantesGrupo;
+  /** Quantas pessoas mudaram. */
+  total: number;
+  /** As 50 primeiras. */
+  participantes: ParticipanteDoEvento[];
+}
+
+const ACOES_GRUPO: readonly string[] = ["entrou", "saiu", "removido", "promovido", "rebaixado"];
+
+/** Devolve o contexto tipado de `grupo.participantes-alterados` (API 1.60 ou mais nova); `null` nos demais casos. */
+export function contextoParticipantesGrupo(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoParticipantesGrupo | null {
+  const c = evento.contexto;
+  if (evento.evento !== "grupo.participantes-alterados" || !c) return null;
+  if (typeof c.acao !== "string" || !ACOES_GRUPO.includes(c.acao)) return null;
+  const lista = Array.isArray(c.participantes) ? (c.participantes as unknown[]) : [];
+  const participantes = lista.flatMap(p => {
+    const { id, contatoId } = (p ?? {}) as Record<string, unknown>;
+    return typeof id === "string" ? [{ id, contatoId: numeroOuNulo(contatoId) }] : [];
+  });
+  return {
+    contatoId: numeroOuNulo(c.contatoId),
+    whatsappId: numeroOuNulo(c.whatsappId),
+    acao: c.acao as AcaoParticipantesGrupo,
+    total: typeof c.total === "number" ? c.total : participantes.length,
+    participantes
+  };
+}
 
 const numeroOuNulo = (v: unknown) => (typeof v === "number" ? v : null);
 

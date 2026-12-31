@@ -25,6 +25,8 @@ export {
   contextoLigacao,
   contextoLimiteConexao,
   contextoMensagemAtualizada,
+  contextoGrupo,
+  contextoParticipantesGrupo,
   ehEventoApp,
   type Evento,
   type EventoApp,
@@ -46,5 +48,10 @@ export {
   type ContextoLimiteConexao,
   type CampoMensagem,
   type ContextoMensagemAtualizada,
+  type CampoGrupo,
+  type ContextoGrupo,
+  type AcaoParticipantesGrupo,
+  type ContextoParticipantesGrupo,
+  type ParticipanteDoEvento,
   type OrigemMensagem
 } from "./eventos";

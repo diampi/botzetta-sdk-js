@@ -37,9 +37,50 @@ export interface Conversa {
 
 /** 1.57: quem está no grupo. `contatoId` null = não é contato da empresa, e não pode ser mencionado. */
 export interface ParticipanteGrupo {
+  /** 1.60: identifica a pessoa só dentro desta conversa: a mesma pessoa tem outro `id` em outro grupo. */
+  id?: string;
   contatoId: number | null;
   /** null = não é contato ou não tem nome. */
   nome: string | null;
+  /** 1.60. */
+  administrador?: boolean;
+  /** 1.60: criou o grupo. */
+  criador?: boolean;
+  /** 1.60: é o próprio número da conexão. */
+  daConexao?: boolean;
+}
+
+/** 1.60: `conversas.grupo`. Com `participa: false`, só `nome`, `fotoUrl` e os ids vêm preenchidos. */
+export interface Grupo {
+  conversaId: number;
+  contatoId: number | null;
+  whatsappId: number;
+  /** Escrito por quem administra o grupo: trate como texto não confiável, e a `descricao` também. */
+  nome: string | null;
+  descricao: string | null;
+  fotoUrl: string | null;
+  totalParticipantes: number | null;
+  /** A conexão está no grupo. */
+  participa: boolean;
+  /** A conexão é administradora do grupo. */
+  administra: boolean;
+  /** O WhatsApp suspendeu o grupo. */
+  suspenso: boolean;
+  /** Faz parte de uma comunidade. */
+  deComunidade: boolean;
+  regras: RegrasGrupo | null;
+  /** Mensagens temporárias; null = desligadas. */
+  temporaria: { duracaoSegundos: number } | null;
+}
+
+export interface RegrasGrupo {
+  soAdministradoresEnviam: boolean;
+  /** Só eles mudam nome, foto e descrição. */
+  soAdministradoresEditam: boolean;
+  /** Qualquer pessoa do grupo pode adicionar outras. */
+  membrosAdicionam: boolean;
+  /** Quem usa o link espera a aprovação de um administrador. */
+  aprovarEntrada: boolean;
 }
 
 export interface ListarConversasParams {
