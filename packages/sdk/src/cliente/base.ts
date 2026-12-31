@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NucleoErro } from "../erros/NucleoErro";
 import { CABECALHO_VERSAO_API, PREFIXO_API, VERSAO_API } from "../constantes";
 import { baseSegura } from "../url";
+import { criarAcoesNaMensagem } from "./acoesNaMensagem";
 import { criarConversas, type Chamadas } from "./conversas";
 import { esperaDoEnvio } from "./envio";
 import { criarMetricas, csv } from "./metricas";
@@ -161,7 +162,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         await dormir(ESPERAS_MS[tentativa] ?? 1500);
         continue;
       }
-      throw new NucleoErro(codigo, String(corpo.message ?? codigo), resp.status, resp.headers.get("X-Request-Id") ?? requestId);
+      throw new NucleoErro(codigo, String(corpo.message ?? codigo), resp.status, resp.headers.get("X-Request-Id") ?? requestId, typeof corpo.motivo === "string" ? corpo.motivo : null);
     }
   }
 
@@ -430,6 +431,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           editar: (id: number, texto: string) => escrever<MensagemEditada>("PATCH", `/mensagens/${id}`, { texto }),
           /** 1.48, mesmos escopos: apaga para todos uma mensagem enviada pela empresa. Já apagada → 204. */
           apagar: (id: number) => chamar<void>("DELETE", `/mensagens/${id}`, c, { repetivel: true }),
+          ...criarAcoesNaMensagem(chamadas),
           /**
            * 1.48, tickets:escrever, só app interno: o núcleo transcreve o áudio com a integração da empresa e grava (espera até
            * 1 min). Já transcrita → devolve a atual; `retranscrever` refaz só a de confiança baixa (senão 400). Provedor fora ou

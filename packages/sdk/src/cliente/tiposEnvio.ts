@@ -17,6 +17,10 @@ export type RecursoConexao =
   | "visualizacao_unica"
   | "gif"
   | "mencoes"
+  | "reacao"
+  | "voto"
+  | "resposta_evento"
+  | "fixacao"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */

@@ -263,6 +263,21 @@ if (recursos?.includes("enquete")) {
 
 A resposta a um `pedido_localizacao` chega como `localizacao` ou `localizacao_ao_vivo`, sempre citando o pedido.
 
+### Reagir, votar, responder a evento e fixar (API 1.58)
+
+Em nome da empresa, numa mensagem recebida ou enviada. Exige `mensagens:enviar` e `conversas:ler`.
+
+```ts
+await empresa.mensagens.reagir(mensagemId, "👍");
+await empresa.mensagens.votar(mensagemId, [conteudo.opcoes[0].id]);
+await empresa.mensagens.responderEvento(mensagemId, "vou", { acompanhantes: 1 });
+const { interacoes } = await empresa.mensagens.fixar(mensagemId, 604800); // 7 dias
+
+await empresa.mensagens.retirarReacao(mensagemId); // também: retirarVoto e desafixar
+```
+
+Repetir o que já vale não envia de novo. Se a mensagem não aceita a ação, o erro é `ERR_ACAO_INDISPONIVEL`, com o porquê em `erro.motivo`. Antes de mostrar a ação, confira `recursos` da conexão: `reacao`, `voto`, `resposta_evento` e `fixacao`.
+
 ### Métricas (API 1.49)
 
 `metricas` devolve totais e tempos da empresa, com `metricas:ler`. São ids e números: os nomes vêm de `usuarios`, `departamentos` e `whatsapps`.

@@ -1,5 +1,14 @@
 # @botzetta/sdk
 
+## 2.20.0
+
+### Minor Changes
+
+- Ações da empresa sobre uma mensagem que já existe (API 1.58): `mensagens.reagir` e `retirarReacao`, `votar` e `retirarVoto`, `responderEvento`, `fixar` e `desafixar`. Valem para mensagem recebida ou enviada e devolvem as `interacoes` atualizadas. Repetir o estado atual não envia de novo.
+- `interacoes.respostas.minha`: o que a empresa respondeu ao evento, ou `null`.
+- `NucleoErro.motivo`, preenchido em `ERR_ACAO_INDISPONIVEL`: `sem_segredo`, `enquete_encerrada`, `evento_cancelado`, `nao_enviada` ou `prazo`.
+- `recursos` da conexão ganha `reacao`, `voto`, `resposta_evento` e `fixacao`. Confira antes de mostrar a ação.
+
 ## 2.19.0
 
 ### Minor Changes

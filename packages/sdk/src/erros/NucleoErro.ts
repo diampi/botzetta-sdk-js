@@ -1,3 +1,5 @@
+import type { MotivoAcaoIndisponivel } from "../cliente/tiposInteracoes";
+
 /** Códigos de bloqueio por assinatura (empresa com pagamento pendente) devolvidos em escrita/envio. */
 export const ERROS_ASSINATURA = ["ERR_ASSINATURA_VENCIDA", "ERR_ASSINATURA_BLOQUEADA"] as const;
 
@@ -6,13 +8,16 @@ export class NucleoErro extends Error {
   public readonly codigo: string;
   public readonly status: number;
   public readonly requestId: string | null;
+  /** API 1.58: por que a mensagem não aceita a ação. Só em `ERR_ACAO_INDISPONIVEL`; nos outros erros, `null`. */
+  public readonly motivo: MotivoAcaoIndisponivel | null;
 
-  constructor(codigo: string, mensagem: string, status: number, requestId: string | null = null) {
+  constructor(codigo: string, mensagem: string, status: number, requestId: string | null = null, motivo: string | null = null) {
     super(mensagem);
     this.name = "NucleoErro";
     this.codigo = codigo;
     this.status = status;
     this.requestId = requestId;
+    this.motivo = motivo;
   }
 
   /** Vale tentar de novo mais tarde? (409 conexão desconectada / em andamento, 429, 5xx, rede). */
