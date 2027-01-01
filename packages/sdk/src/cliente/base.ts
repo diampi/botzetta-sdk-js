@@ -20,7 +20,7 @@ import type {
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, DadosWhatsapp, CriarLinkChamada, LinkChamada, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
-  IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
+  IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente, CatalogoAssistente,
   PublicarEventoApp, EventoAppPublicado, ContribuicoesApps, CredencialMetaWhatsapp,
   CriarDepartamento, DadosDepartamento, Departamento, MensagemConversa,
   ConexaoCanal, MensagemDoCanal, SituacaoDoCanal, BuscarMensagensParams, MensagemEncontrada,
@@ -710,6 +710,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
          * marcadas com `x-agente` do núcleo e dos apps internos habilitados na empresa.
          */
         agente: { catalogo: () => get<CatalogoAgente>("/catalogo-agente") },
+        /** 1.69, usuarios:representar — só app interno, em nome do usuário logado: as operações que aquele usuário pode pedir. */
+        assistente: { catalogo: () => get<CatalogoAssistente>("/catalogo-assistente") },
         /** 1.25: dados da empresa do token (sem escopo). */
         empresa: { obter: () => get<Empresa>("/empresa") },
         /** Plano da empresa para o próprio app, sem escopo. Chave de integração → 403. */

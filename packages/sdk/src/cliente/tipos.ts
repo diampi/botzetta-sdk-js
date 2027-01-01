@@ -360,6 +360,7 @@ export type * from "./tiposCamposPersonalizados";
 export type * from "./tiposVinculos"; // 1.68: pessoas vinculadas
 export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença e integrações
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
+export type * from "./tiposAssistente"; // 1.69: catálogo do assistente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
 export type * from "./tiposGrupos"; // 1.61: criar grupo e cuidar da entrada

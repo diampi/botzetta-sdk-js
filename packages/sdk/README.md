@@ -506,6 +506,15 @@ const nota = await e.chamar("POST", `/tickets/${ticketId}/notas`, { corpo: { tex
 const { operacoes, indisponiveis } = await e.agente.catalogo();
 ```
 
+### Catálogo do assistente (API 1.69)
+
+```ts
+// Só app interno, em nome do usuário logado: o que aquele usuário pode pedir, com os rótulos do cartão de confirmação
+const { operacoes } = await e.assistente.catalogo();
+```
+
+O token do usuário vencido ou encerrado responde 401 `ERR_TOKEN_USUARIO_INVALIDO`. O SDK não repete a chamada: peça um token novo à tela.
+
 ### Eventos de apps e contribuições (API 1.30)
 
 ```ts

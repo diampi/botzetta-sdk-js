@@ -1,5 +1,11 @@
 # @botzetta/sdk
 
+## 2.31.0
+
+### Minor Changes
+
+- Chamadas em nome do usuário (API 1.69), só para app interno da Botzetta: escopo `usuarios:representar`, de risco alto, `assistente.catalogo()` e os tipos `XAssistente`, `OperacaoAssistente` e `CatalogoAssistente`. Nada muda para apps de parceiro.
+
 ## 2.30.0
 
 ### Minor Changes

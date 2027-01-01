@@ -45,7 +45,9 @@ export const ESCOPOS = [
   // API 1.65.0
   "conversas:bloquear",
   // API 1.66.0
-  "whatsapps:escrever"
+  "whatsapps:escrever",
+  // API 1.69.0 (só app interno: veja ESCOPOS_SO_INTERNO)
+  "usuarios:representar"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -117,6 +119,11 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   "whatsapps:escrever": {
     rotulo: "Mudar as opções das conexões de WhatsApp, como recusar ligações",
     risco: "alto"
+  },
+  /** 1.69: o app age só com os acessos do usuário logado, provados pelo token dele; sem o token, não lê dado da empresa. */
+  "usuarios:representar": {
+    rotulo: "Agir em nome do usuário logado, só com as permissões dele",
+    risco: "alto"
   }
 };
 
@@ -130,4 +137,4 @@ export const ESCOPOS_SO_CHAVE: readonly Escopo[] = ["webhooks:ler", "webhooks:es
  * 1.25: escopos que só um app interno (da Botzetta) pode pedir no manifesto. O núcleo também recusa em
  * runtime qualquer token que não seja `servico` nas rotas desses escopos.
  */
-export const ESCOPOS_SO_INTERNO: readonly Escopo[] = ["integracoes:copiar", "whatsapps:credenciais", "canais:receber"];
+export const ESCOPOS_SO_INTERNO: readonly Escopo[] = ["integracoes:copiar", "whatsapps:credenciais", "canais:receber", "usuarios:representar"];
