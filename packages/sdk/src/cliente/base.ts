@@ -17,7 +17,7 @@ import type {
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
   TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, TagResolvida, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
   BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
-  GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, DadosWhatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
+  GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, DadosWhatsapp, CriarLinkChamada, LinkChamada, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
   IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
@@ -314,6 +314,14 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
            * ERR_CANAL_NAO_SUPORTADO; conexão de outra empresa → 404.
            */
           alterar: (id: number, dados: DadosWhatsapp) => escrever<Whatsapp>("PATCH", `/whatsapps/${id}`, dados),
+          /**
+           * 1.67, mensagens:enviar: cria um endereço que abre uma chamada de voz ou de vídeo no WhatsApp. Só cria: envie `url` no texto
+           * de `mensagens.enviar`. Repetir a `idempotencyKey` devolve o mesmo endereço. Conexão sem `link_chamada` em `recursos` → 422
+           * ERR_CANAL_NAO_SUPORTADO; fora do ar → 409 ERR_WHATSAPP_DESCONECTADO; mais de 30 pedidos por hora na conexão → 429; o WhatsApp não
+           * devolveu o endereço → 503 ERR_CANAL_FALHOU, e pode pedir de novo.
+           */
+          criarLinkChamada: (id: number, dados: CriarLinkChamada, o: { idempotencyKey: string }) =>
+            criar<LinkChamada>(`/whatsapps/${id}/links-chamada`, dados, { ...o, esperaMinimaMs: 30_000 }),
           /**
            * 1.31, whatsapps:credenciais — só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO).
            * Credencial da API oficial da Meta da conexão, em claro: guarde cifrada, nunca em log, nem a devolva ao

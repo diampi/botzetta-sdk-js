@@ -43,6 +43,8 @@ export type RecursoConexao =
   | "bloquear"
   /** 1.66: `whatsapps.alterar` com `recusarLigacoes`. */
   | "recusar_ligacao"
+  /** 1.67: `whatsapps.criarLinkChamada` e `chamada` no evento. */
+  | "link_chamada"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */
@@ -123,6 +125,8 @@ export type ConteudoTipado =
       fimEm?: string;
       local?: { nome: string; endereco?: string; latitude?: number; longitude?: number };
       aceitaAcompanhantes?: boolean;
+      /** 1.67: o convite ganha o botão de entrar na chamada, e o endereço volta em `conteudo.link`. Exige `link_chamada`. */
+      chamada?: "voz" | "video";
     } & Citavel)
   /** Exatamente 1 mídia: WebP (até 100 KB; animada, 500 KB), JPG ou PNG, que viram figurinha de 512 × 512. */
   | ({ tipo: "figurinha"; midiaIds: [number] } & Citavel)

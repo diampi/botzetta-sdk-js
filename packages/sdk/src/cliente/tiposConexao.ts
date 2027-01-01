@@ -32,6 +32,24 @@ export interface DadosWhatsapp {
   recusarLigacoes: boolean;
 }
 
+/** 1.67: voz ou vídeo, no link avulso e no evento com chamada. */
+export type TipoDeChamada = "voz" | "video";
+
+/** 1.67: o que `whatsapps.criarLinkChamada` pede. */
+export interface CriarLinkChamada {
+  tipo: TipoDeChamada;
+  /** Hora marcada, no futuro e em até 1 ano (ISO 8601 com fuso). Ausente = para entrar agora. */
+  inicioEm?: string;
+}
+
+/** 1.67: quem tem `url` entra na chamada, e ela não se cancela. Não a registre em log. */
+export interface LinkChamada {
+  url: string;
+  tipo: TipoDeChamada;
+  /** null = sem hora marcada. */
+  inicioEm: string | null;
+}
+
 /** 1.54: o WhatsApp limitou a conta. Quem já escreveu para a conexão, e grupo, continuam recebendo. */
 export interface LimiteConexao {
   /** `bloqueado`: enviar para quem nunca escreveu responde 409 ERR_CONTA_LIMITADA. `perto_do_limite`: ainda envia. */

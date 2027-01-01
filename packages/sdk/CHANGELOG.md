@@ -1,5 +1,12 @@
 # @botzetta/sdk
 
+## 2.29.0
+
+### Minor Changes
+
+- Links de chamada (API 1.67): `whatsapps.criarLinkChamada(id, { tipo, inicioEm })` cria um endereço que abre uma chamada de voz ou de vídeo no WhatsApp, com o escopo `mensagens:enviar`. Só cria: o envio é por `mensagens.enviar`.
+- O envio de `evento` aceita `chamada: "voz" | "video"`, e o endereço volta em `conteudo.link`. `recursos` ganha `link_chamada`.
+
 ## 2.28.0
 
 ### Minor Changes

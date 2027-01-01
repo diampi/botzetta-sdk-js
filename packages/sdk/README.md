@@ -245,6 +245,18 @@ const l = contextoLigacao(evento); // { mensagemId, situacao: "recusada", video:
 
 `ligouEm` pode ser de horas atrás, se a conexão estava fora do ar: confira antes de responder a quem ligou. Ligação não é mensagem do cliente: não gera `mensagem.recebida`.
 
+**Link de chamada (API 1.67).** Com o escopo `mensagens:enviar`, se a conexão tiver `link_chamada` em `recursos`:
+
+```ts
+const { url } = await e.whatsapps.criarLinkChamada(conexaoId, { tipo: "video" }, { idempotencyKey: `consulta-${id}-link` });
+await e.mensagens.enviar(
+  { whatsappId: conexaoId, destino: { conversaId }, conteudo: { texto: `Entre por aqui: ${url}` } },
+  { idempotencyKey: `consulta-${id}-aviso` }
+);
+```
+
+Quem tem o endereço entra na chamada, e ele não se cancela: não o registre em log. Para um convite com data e botão de entrar, envie um evento com `chamada: "voz"` ou `"video"`; o endereço volta em `conteudo.link`.
+
 A conversa também pode vir de um canal que não é o WhatsApp: olhe o campo `canal`. Nessas conexões não há número de telefone, então envie por `conversaId`, `contatoId` ou `pessoaId`; destino `{ numero }` responde 422 `ERR_CANAL_NAO_SUPORTADO`, e uma pessoa que nunca escreveu por aquele canal, 422 `ERR_DESTINO_SEM_CANAL`. `canais.*` (`canais:receber`, API 1.47) é só para app interno.
 
 Desde a API 1.48, `conversas.criar` abre a conversa com quem ainda não falou pela conexão, e a mensagem pode citar, levar um cartão de contato ou encaminhar outra:
