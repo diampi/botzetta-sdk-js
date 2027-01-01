@@ -1,4 +1,4 @@
-import type { Conversa, CriarConversa, DadosConversa, Grupo, ListarConversasParams, Paginado, ParticipanteGrupo } from "./tipos";
+import type { BloqueioConversa, Conversa, CriarConversa, DadosConversa, Grupo, ListarConversasParams, Paginado, ParticipanteGrupo } from "./tipos";
 
 /** As chamadas do cliente, já com o contexto da empresa. */
 export interface Chamadas {
@@ -15,6 +15,7 @@ export const criarConversas = ({ obter, escrever, criar }: Chamadas) => ({
       contatoId: p.contatoId,
       pessoaId: p.pessoaId,
       tipo: p.tipo,
+      bloqueada: p.bloqueada === undefined ? undefined : String(p.bloqueada),
       atualizadoDesde: p.atualizadoDesde,
       pagina: p.pagina,
       porPagina: p.porPagina
@@ -39,6 +40,17 @@ export const criarConversas = ({ obter, escrever, criar }: Chamadas) => ({
   /** 1.48, conversas:escrever: marca as recebidas como lidas no Botzetta. O cliente não é avisado. */
   marcarLida: (id: number) => escrever<void>("POST", `/conversas/${id}/lida`),
   atualizar: (id: number, dados: DadosConversa) => escrever<Conversa>("PATCH", `/conversas/${id}`, dados),
+  /**
+   * 1.65, conversas:bloquear: o cliente deixa de alcançar esta conexão pelo WhatsApp, e as outras não mudam. Repetir não faz nada. Bloquear
+   * não é a recusa de mensagens (`pessoas.registrarRecusa`): uma não muda a outra. Grupo, conexão removida ou cliente que o
+   * WhatsApp não identifica → 422 ERR_ACAO_INDISPONIVEL, com `motivo`. Na conexão oficial da Meta, só quem escreveu nas
+   * últimas 24 h pode ser bloqueado (422 ERR_JANELA_FECHADA). Até 20 por minuto em cada conexão (429).
+   */
+  bloquear: (id: number) =>
+    escrever<BloqueioConversa>("PUT", `/conversas/${id}/bloqueio`, { bloqueada: true }, 30_000),
+  /** 1.65, conversas:bloquear. Quem pediu para não receber mensagens continua sem receber. */
+  desbloquear: (id: number) =>
+    escrever<BloqueioConversa>("PUT", `/conversas/${id}/bloqueio`, { bloqueada: false }, 30_000),
   /**
    * Só app interno (parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO). O app passa a atender a conversa; com ticket em
    * aberto valem as regras de `tickets.assumir`. Outro app → 409 ERR_CONVERSA_COM_OUTRO_APP; empresa com atendimento

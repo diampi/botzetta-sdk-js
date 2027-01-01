@@ -39,6 +39,8 @@ export type RecursoConexao =
   | "grupo_administrar"
   /** 1.64: os itens do pedido, e `mensagens.buscarItensDoPedido`. Só em conta Business. */
   | "pedido_itens"
+  /** 1.65: `conversas.bloquear` e `desbloquear`. Também em conta comum. */
+  | "bloquear"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */

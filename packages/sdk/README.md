@@ -220,6 +220,15 @@ Nos webhooks, `mensagem.recebida` e `mensagem.enviada` trazem `conversaId`, e `t
 
 Na API oficial da Meta só se envia texto livre até 24 h depois da última mensagem do cliente: fora disso, 422 `ERR_JANELA_FECHADA`.
 
+**Bloquear um cliente (API 1.65).** Com o escopo `conversas:bloquear`, se a conexão tiver `bloquear` em `recursos`:
+
+```ts
+await e.conversas.bloquear(conversaId); // { bloqueada: true, bloqueadaEm: "..." }
+await e.conversas.desbloquear(conversaId);
+```
+
+O bloqueio é do WhatsApp e vale só na conexão da conversa. O que a empresa bloquear pelo celular também aparece em `bloqueada`, e `conversa.atualizada` avisa com `bloqueada` em `campos`. Enviar para quem está bloqueado responde 422 `ERR_CONTATO_BLOQUEADO`: não tente de novo. Bloquear não é a recusa de mensagens (`recusaMensagens`): uma não muda a outra.
+
 A conversa também pode vir de um canal que não é o WhatsApp: olhe o campo `canal`. Nessas conexões não há número de telefone, então envie por `conversaId`, `contatoId` ou `pessoaId`; destino `{ numero }` responde 422 `ERR_CANAL_NAO_SUPORTADO`, e uma pessoa que nunca escreveu por aquele canal, 422 `ERR_DESTINO_SEM_CANAL`. `canais.*` (`canais:receber`, API 1.47) é só para app interno.
 
 Desde a API 1.48, `conversas.criar` abre a conversa com quem ainda não falou pela conexão, e a mensagem pode citar, levar um cartão de contato ou encaminhar outra:

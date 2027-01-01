@@ -33,6 +33,8 @@ export interface Conversa {
    * 422 ERR_JANELA_FECHADA. Abre de novo quando o cliente escreve.
    */
   respostaAte?: string | null;
+  /** 1.65: o cliente está bloqueado nesta conexão, pelo Botzetta ou pelo celular. Enviar responde 422 ERR_CONTATO_BLOQUEADO. */
+  bloqueada?: boolean;
   criadoEm: string;
   atualizadoEm: string;
 }
@@ -85,11 +87,20 @@ export interface RegrasGrupo {
   aprovarEntrada: boolean;
 }
 
+/** 1.65: `conversas.bloquear` e `conversas.desbloquear`. */
+export interface BloqueioConversa {
+  bloqueada: boolean;
+  /** Quando o Botzetta soube do bloqueio; null = não está bloqueada. */
+  bloqueadaEm: string | null;
+}
+
 export interface ListarConversasParams {
   conexaoId?: number;
   contatoId?: number;
   pessoaId?: number;
   tipo?: TipoConversa;
+  /** 1.65: só as bloqueadas, ou só as que não estão. */
+  bloqueada?: boolean;
   /** Data e hora ISO 8601 com fuso: só as conversas alteradas desde então. */
   atualizadoDesde?: string;
   pagina?: number;

@@ -1,5 +1,14 @@
 # @botzetta/sdk
 
+## 2.27.0
+
+### Minor Changes
+
+- Bloqueio de clientes (API 1.65): `conversas.bloquear(id)` e `conversas.desbloquear(id)`, com o escopo novo `conversas:bloquear`, de risco alto.
+- `Conversa` ganha `bloqueada`, que também filtra `conversas.listar`, e `conversa.atualizada` avisa com `bloqueada` em `campos`.
+- `recursos` ganha `bloquear`, e `NucleoErro.motivo` ganha `grupo`, `conexao_removida` e `sem_identificacao`.
+- Enviar para quem está bloqueado responde 422 `ERR_CONTATO_BLOQUEADO`, que é definitivo.
+
 ## 2.26.0
 
 ### Minor Changes

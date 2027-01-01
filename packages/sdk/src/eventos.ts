@@ -447,8 +447,8 @@ export function contextoMensagemAtualizada(evento: Pick<EventoWebhook, "evento" 
 }
 
 /** 1.46: o que mudou em `conversa.atualizada`. Versões novas podem acrescentar nomes. */
-/** `contatoId` (1.51): o contato foi excluído, e `contatoId` vem `null`. Se você guarda dados dele, apague. `contato` (1.63): apareceu o telefone que ele escondia. */
-export type CampoConversa = "iaLigada" | "appResponsavel" | "pessoaId" | "unificada" | "contatoId" | "contato";
+/** `contatoId` (1.51): o contato foi excluído, e `contatoId` vem `null`. Se você guarda dados dele, apague. `contato` (1.63): apareceu o telefone que ele escondia. `bloqueada` (1.65): o cliente foi bloqueado ou desbloqueado, aqui ou no celular. */
+export type CampoConversa = "iaLigada" | "appResponsavel" | "pessoaId" | "unificada" | "contatoId" | "contato" | "bloqueada";
 
 /** Contexto de `conversa.criada`/`conversa.atualizada` (1.46). A conversa está em `recurso.id`. */
 export interface ContextoConversa {
@@ -465,6 +465,8 @@ export interface ContextoConversa {
   unificadaEmId?: number | null;
   /** 1.51: com `contatoId` em `campos`, o id do contato excluído. */
   contatoAnteriorId?: number | null;
+  /** 1.65: com `bloqueada` em `campos`. */
+  bloqueada?: boolean;
 }
 
 /** Devolve o contexto tipado de `conversa.criada`/`conversa.atualizada` (API 1.46 ou mais nova); `null` nos demais casos. */
@@ -486,6 +488,7 @@ export function contextoConversa(evento: Pick<EventoWebhook, "evento" | "context
   if ("appResponsavelAnterior" in c) r.appResponsavelAnterior = texto(c.appResponsavelAnterior);
   if ("unificadaEmId" in c) r.unificadaEmId = numeroOuNulo(c.unificadaEmId);
   if ("contatoAnteriorId" in c) r.contatoAnteriorId = numeroOuNulo(c.contatoAnteriorId);
+  if (typeof c.bloqueada === "boolean") r.bloqueada = c.bloqueada;
   return r;
 }
 

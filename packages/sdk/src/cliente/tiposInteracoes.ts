@@ -33,6 +33,12 @@ export type MotivoAcaoIndisponivel =
   | "nao_e_pedido"
   /** 1.64: o WhatsApp não mandou, ou o Botzetta não guardou, o que é preciso para buscar os itens. */
   | "sem_dados_do_pedido"
+  /** 1.65: conversa de grupo não se bloqueia. */
+  | "grupo"
+  /** 1.65: a conexão da conversa foi removida. */
+  | "conexao_removida"
+  /** 1.65: o WhatsApp não diz quem é o cliente (falta o par de telefone e id interno). */
+  | "sem_identificacao"
   | (string & {});
 
 /** Quem reagiu, votou ou respondeu. `contatoId: null` com `deMim` = a empresa. */
