@@ -1,5 +1,13 @@
 # @botzetta/sdk
 
+## 2.26.0
+
+### Minor Changes
+
+- Itens do pedido (API 1.64): `conteudo` do tipo `pedido` ganha `itensSituacao`, e `mensagens.buscarItensDoPedido` pede uma nova busca.
+- A conexão ganha `tipoConta` (`business`, `comum` ou `null`), e `recursos` ganha `pedido_itens`.
+- `NucleoErro.motivo` ganha `nao_e_pedido` e `sem_dados_do_pedido`.
+
 ## 2.25.0
 
 ### Minor Changes

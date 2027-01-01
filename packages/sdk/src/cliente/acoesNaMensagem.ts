@@ -24,6 +24,13 @@ export const criarAcoesNaMensagem = ({ escrever }: Pick<Chamadas, "escrever">) =
     /** Fixa na conversa, para todos, por 1, 7 ou 30 dias. */
     fixar: (id: number, duracaoSegundos: 86400 | 604800 | 2592000) => fazer(id, "fixacao", { duracaoSegundos }),
     /** Desafixa também a que o cliente fixou. */
-    desafixar: (id: number) => retirar(id, "fixacao")
+    desafixar: (id: number) => retirar(id, "fixacao"),
+    /**
+     * API 1.64, mensagens:ler: pede de novo os itens de um pedido. Responde logo; quando chegam, sai `mensagem.atualizada` com
+     * `conteudo` em `campos`. Já completo → `completo`, sem nova consulta. 422 ERR_CONTA_NAO_BUSINESS: a conexão não é de conta
+     * Business. 429: espere 1 minuto entre dois pedidos da mesma mensagem.
+     */
+    buscarItensDoPedido: (id: number) =>
+      escrever<{ itensSituacao: "buscando" | "completo" }>("POST", `/mensagens/${id}/itens-do-pedido`)
   };
 };

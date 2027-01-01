@@ -37,6 +37,8 @@ export type RecursoConexao =
   | "grupo_convite"
   /** 1.62: `grupos.editar`, `sair`, `removerParticipante`, `promover` e `rebaixar`. */
   | "grupo_administrar"
+  /** 1.64: os itens do pedido, e `mensagens.buscarItensDoPedido`. Só em conta Business. */
+  | "pedido_itens"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */

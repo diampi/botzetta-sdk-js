@@ -12,6 +12,8 @@ export interface Whatsapp {
   motivoDesconexao?: string | null;
   /** 1.57: o que a conexão faz além de texto e uma mídia. O que não está na lista responde 422 em `mensagens.enviar`. */
   recursos?: import("./tiposEnvio").RecursoConexao[];
+  /** 1.64: conta do WhatsApp Business ou comum; null = ainda não se sabe. Muda o que aparece em `recursos`. */
+  tipoConta?: "business" | "comum" | null;
   /** 1.60: grupos nesta conexão. */
   grupos?: {
     /** A conexão aceita grupos. Desligado, nada de grupo chega. */

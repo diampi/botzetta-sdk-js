@@ -29,6 +29,10 @@ export type MotivoAcaoIndisponivel =
   | "nao_enviada"
   /** Antiga demais para o canal: na Meta, reação só em mensagem de até 30 dias. */
   | "prazo"
+  /** 1.64: a mensagem não é um pedido recebido. */
+  | "nao_e_pedido"
+  /** 1.64: o WhatsApp não mandou, ou o Botzetta não guardou, o que é preciso para buscar os itens. */
+  | "sem_dados_do_pedido"
   | (string & {});
 
 /** Quem reagiu, votou ou respondeu. `contatoId: null` com `deMim` = a empresa. */

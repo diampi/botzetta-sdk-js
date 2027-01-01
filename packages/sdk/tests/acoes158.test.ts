@@ -47,6 +47,11 @@ it.each<[string, (m: Mensagens) => Promise<unknown>]>([
   expect(nucleo.chamadas.at(-1)!.metodo).toBe("DELETE");
 });
 
+it("1.64 — buscarItensDoPedido: POST sem dados, e devolve a situação", async () => {
+  nucleo.quando("POST", "/mensagens/7/itens-do-pedido", () => ({ status: 202, corpo: { itensSituacao: "buscando" } }));
+  expect(await mensagens().buscarItensDoPedido(7)).toEqual({ itensSituacao: "buscando" });
+});
+
 it("ERR_ACAO_INDISPONIVEL é definitivo e traz o motivo; nos outros erros ele é nulo", async () => {
   nucleo.quando("PUT", "/mensagens/7/voto", () => ({
     status: 422, corpo: { error: "ERR_ACAO_INDISPONIVEL", message: "A enquete já foi encerrada.", motivo: "enquete_encerrada" }

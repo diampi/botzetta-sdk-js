@@ -64,6 +64,11 @@ export interface FormasConteudo {
     moeda?: string;
     observacao?: string;
     itens?: { codigo?: string; titulo?: string; quantidade: number; precoCentavos?: number }[];
+    /**
+     * 1.64: `buscando` = os itens ainda vêm, e `mensagem.atualizada` avisa; `indisponivel` = o WhatsApp não os entregou, tente
+     * `mensagens.buscarItensDoPedido`. Ausente em pedido antigo.
+     */
+    itensSituacao?: "buscando" | "completo" | "indisponivel";
   };
   produto: {
     produtoId?: string;
@@ -134,5 +139,5 @@ export type ConteudoDoCanal = {
   [T in Exclude<TipoConteudo, "indisponivel" | "desconhecida" | "midia" | "texto">]: {
     tipo: T;
     marcas?: Pick<MarcasMensagem, "temporaria" | "gif">;
-  } & Omit<FormasConteudo[T], "apresentacao" | "mensagemId" | "digitada">;
+  } & Omit<FormasConteudo[T], "apresentacao" | "mensagemId" | "digitada" | "itensSituacao">;
 }[Exclude<TipoConteudo, "indisponivel" | "desconhecida" | "midia" | "texto">];
