@@ -5,6 +5,7 @@ import { baseSegura } from "../url";
 import { criarAcoesNaMensagem } from "./acoesNaMensagem";
 import { criarConversas, type Chamadas } from "./conversas";
 import { esperaDoEnvio } from "./envio";
+import { criarGrupos } from "./grupos";
 import { criarMetricas, csv } from "./metricas";
 import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
@@ -175,8 +176,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
       // Escrita idempotente por natureza (PATCH/PUT e ações de estado): pode repetir em 5xx/timeout.
       const escrever = <T>(metodo: string, caminho: string, corpo?: unknown) => chamar<T>(metodo, caminho, c, { corpo: corpo ?? {}, repetivel: true });
       // POST que cria registro ou envia mensagem: Idempotency-Key obrigatória (repetir a chave nunca duplica).
-      const criar = <T>(caminho: string, corpo: unknown, o: { idempotencyKey: string }) =>
-        chamar<T>("POST", caminho, c, { corpo, idempotencyKey: o.idempotencyKey, repetivel: true });
+      const criar = <T>(caminho: string, corpo: unknown, o: { idempotencyKey: string; esperaMinimaMs?: number }) =>
+        chamar<T>("POST", caminho, c, { corpo, idempotencyKey: o.idempotencyKey, esperaMinimaMs: o.esperaMinimaMs, repetivel: true });
       const chamadas: Chamadas = {
         obter: (caminho, consulta, esperaMinimaMs) => chamar("GET", caminho, c, { consulta, repetivel: true, esperaMinimaMs }),
         escrever,
@@ -332,6 +333,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
          * conversas:ler. Alterar, assumir e liberar: conversas:escrever. As mensagens ficam em `historico.daConversa`.
          */
         conversas: criarConversas(chamadas),
+        /** 1.61: criar grupos de WhatsApp, link de convite e pedidos de entrada. Ler o grupo: `conversas.grupo`. */
+        grupos: criarGrupos(chamadas),
         /**
          * 1.47, canais:receber — só app interno que declara `canal` no manifesto. Só as conexões do canal do próprio app:
          * qualquer outra responde 404.

@@ -38,7 +38,10 @@ export const ESCOPOS = [
   // API 1.47.0 (só app interno: veja ESCOPOS_SO_INTERNO)
   "canais:receber",
   // API 1.49.0
-  "metricas:ler"
+  "metricas:ler",
+  // API 1.61.0
+  "grupos:criar",
+  "grupos:escrever"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -97,7 +100,12 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
     rotulo: "Trazer um canal de conversa: registrar as mensagens que os clientes mandam por ele e informar se as respostas chegaram",
     risco: "alto"
   },
-  "metricas:ler": { rotulo: "Ver totais e tempos de atendimento e de mensagens", risco: "medio" }
+  "metricas:ler": { rotulo: "Ver totais e tempos de atendimento e de mensagens", risco: "medio" },
+  "grupos:criar": { rotulo: "Criar grupos de WhatsApp em nome da empresa", risco: "alto" },
+  "grupos:escrever": {
+    rotulo: "Administrar os grupos de WhatsApp da empresa: link de convite, quem entra, dados e regras do grupo",
+    risco: "alto"
+  }
 };
 
 /**

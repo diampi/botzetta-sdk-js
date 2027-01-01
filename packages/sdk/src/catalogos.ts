@@ -27,6 +27,7 @@ export {
   contextoMensagemAtualizada,
   contextoGrupo,
   contextoParticipantesGrupo,
+  contextoPedidoGrupo,
   ehEventoApp,
   type Evento,
   type EventoApp,
@@ -52,6 +53,8 @@ export {
   type ContextoGrupo,
   type AcaoParticipantesGrupo,
   type ContextoParticipantesGrupo,
+  type AcaoPedidoGrupo,
+  type ContextoPedidoGrupo,
   type ParticipanteDoEvento,
   type OrigemMensagem
 } from "./eventos";

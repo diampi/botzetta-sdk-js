@@ -31,6 +31,10 @@ export type RecursoConexao =
   | "lista"
   /** 1.60: `conversas.grupo` e os dados de administração em `conversas.participantes`. */
   | "grupo"
+  /** 1.61: `grupos.criar`. */
+  | "grupo_criar"
+  /** 1.61: `grupos.convite` e `grupos.pedidos`. */
+  | "grupo_convite"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */

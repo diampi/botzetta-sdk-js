@@ -117,6 +117,8 @@ describe("catálogo de eventos", () => {
     expect(EVENTOS_APP).toEqual(["app.instalado", "app.desinstalado", "app.escopos-alterados", "app.plano-alterado"]);
     for (const [evento, def] of Object.entries(CATALOGO_EVENTOS)) {
       if (evento.startsWith("app.")) expect(def.escopo).toBeNull();
+      // Quem pediu para entrar no grupo só interessa a quem pode responder.
+      else if (evento === "grupo.pedido-alterado") expect(def.escopo).toBe("grupos:escrever");
       else expect(def.escopo).toMatch(/:ler$/);
     }
   });

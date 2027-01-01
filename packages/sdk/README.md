@@ -327,6 +327,27 @@ const pessoas = contextoParticipantesGrupo(evento); // { acao: "saiu", total: 1,
 
 Os eventos podem repetir ou chegar fora de ordem: leia o grupo antes de agir.
 
+#### Criar o grupo e cuidar da entrada (API 1.61)
+
+Exige `grupos:criar` e `grupos:escrever`, e a empresa precisa liberar a administração na conexão (`grupos.administra`). As pessoas entram pelo link: não há como adicionar alguém.
+
+```ts
+const grupo = await e.grupos.criar({ whatsappId, nome: "Turma de janeiro" }, { idempotencyKey: `turma-${turmaId}` });
+await e.mensagens.enviar({ whatsappId, destino: { contatoId }, conteudo: { texto: `Entre no grupo: ${grupo.link}` } }, { idempotencyKey });
+
+const { dados } = await e.grupos.pedidos(grupo.conversaId); // quem usou o link e espera aprovação
+const respostas = await e.grupos.responderPedidos(
+  grupo.conversaId,
+  { acao: "aprovar", ids: dados.map(p => p.id).slice(0, 20) },
+  { idempotencyKey: randomUUID() }
+); // { dados: [{ id, resultado: "feito" }] }
+```
+
+- `grupo.pendentes` diz o que falhou depois que o grupo já existia.
+- Os limites são por conexão e somam todos os apps: `ERR_LIMITE_GRUPOS` (429) e `ERR_GRUPOS_PAUSADOS` (409). Espere o prazo; insistir pode fazer o WhatsApp bloquear o número.
+- `ERR_RESULTADO_INCERTO` (422): o WhatsApp não respondeu e pode ter feito. Confira antes de tentar com outra chave.
+- `grupo.pedido-alterado` avisa quem pediu, desistiu ou foi recusado (`contextoPedidoGrupo`).
+
 ### Métricas (API 1.49)
 
 `metricas` devolve totais e tempos da empresa, com `metricas:ler`. São ids e números: os nomes vêm de `usuarios`, `departamentos` e `whatsapps`.

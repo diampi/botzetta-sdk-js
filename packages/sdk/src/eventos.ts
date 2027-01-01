@@ -45,7 +45,9 @@ export const CATALOGO_EVENTOS = {
   /** 1.60: mudou o grupo da conversa: nome, foto, regras... Veja `contextoGrupo`. */
   "grupo.atualizado": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Grupo alterado" },
   /** 1.60: alguém entrou, saiu, foi removido, promovido ou rebaixado. Veja `contextoParticipantesGrupo`. */
-  "grupo.participantes-alterados": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Participantes do grupo mudaram" }
+  "grupo.participantes-alterados": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Participantes do grupo mudaram" },
+  /** 1.61: alguém pediu para entrar, desistiu ou foi recusado. Veja `contextoPedidoGrupo`. */
+  "grupo.pedido-alterado": { escopo: "grupos:escrever", recursoTipo: "conversa", rotulo: "Pedido de entrada no grupo" }
 } as const satisfies Record<string, { escopo: string | null; recursoTipo: string; rotulo: string }>;
 
 export type Evento = keyof typeof CATALOGO_EVENTOS;
@@ -93,7 +95,7 @@ export interface EventoWebhook {
    * mudou a própria pessoa (1.13), os nomes dos campos em `campos` (veja `contextoCamposPessoa`). Nunca dado pessoal.
    * 1.24: valores `boolean` (ex.: `primeiraMensagem` e `iaDesativada` em `mensagem.recebida`; veja `contextoMensagem`).
    */
-  contexto?: Record<string, number | number[] | string | string[] | boolean | null | ParticipanteDoEvento[]>;
+  contexto?: Record<string, number | number[] | string | string[] | boolean | null | ParticipanteDoEvento | ParticipanteDoEvento[]>;
   /** ISO 8601. Use para ordenar. */
   ocorridoEm: string;
 }
@@ -365,6 +367,31 @@ export function contextoParticipantesGrupo(evento: Pick<EventoWebhook, "evento" 
     acao: c.acao as AcaoParticipantesGrupo,
     total: typeof c.total === "number" ? c.total : participantes.length,
     participantes
+  };
+}
+
+/** `desistiu` = a própria pessoa; `recusado` = um administrador. Aprovado sai em `grupo.participantes-alterados`. */
+export type AcaoPedidoGrupo = "pediu" | "desistiu" | "recusado";
+
+/** Contexto de `grupo.pedido-alterado` (1.61). A conversa do grupo está em `recurso.id`. */
+export interface ContextoPedidoGrupo {
+  contatoId: number | null;
+  whatsappId: number | null;
+  acao: AcaoPedidoGrupo;
+  participante: ParticipanteDoEvento;
+}
+
+/** Devolve o contexto tipado de `grupo.pedido-alterado` (API 1.61 ou mais nova); `null` nos demais casos. */
+export function contextoPedidoGrupo(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoPedidoGrupo | null {
+  const c = evento.contexto;
+  if (evento.evento !== "grupo.pedido-alterado" || !c) return null;
+  const { id, contatoId } = (c.participante ?? {}) as Record<string, unknown>;
+  if ((c.acao !== "pediu" && c.acao !== "desistiu" && c.acao !== "recusado") || typeof id !== "string") return null;
+  return {
+    contatoId: numeroOuNulo(c.contatoId),
+    whatsappId: numeroOuNulo(c.whatsappId),
+    acao: c.acao,
+    participante: { id, contatoId: numeroOuNulo(contatoId) }
   };
 }
 

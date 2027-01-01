@@ -1,4 +1,5 @@
 import type { MotivoAcaoIndisponivel } from "../cliente/tiposInteracoes";
+import type { MotivoGruposDesligados } from "../cliente/tiposGrupos";
 
 /** Códigos de bloqueio por assinatura (empresa com pagamento pendente) devolvidos em escrita/envio. */
 export const ERROS_ASSINATURA = ["ERR_ASSINATURA_VENCIDA", "ERR_ASSINATURA_BLOQUEADA"] as const;
@@ -8,8 +9,11 @@ export class NucleoErro extends Error {
   public readonly codigo: string;
   public readonly status: number;
   public readonly requestId: string | null;
-  /** API 1.58: por que a mensagem não aceita a ação. Só em `ERR_ACAO_INDISPONIVEL`; nos outros erros, `null`. */
-  public readonly motivo: MotivoAcaoIndisponivel | null;
+  /**
+   * API 1.58, `ERR_ACAO_INDISPONIVEL`: por que a mensagem não aceita a ação. API 1.61, `ERR_GRUPOS_DESLIGADOS`: `conexao` (a empresa
+   * não liberou), `recebimento` (a conexão não aceita grupos) ou `operacao` (desligada pela Botzetta). Nos outros erros, `null`.
+   */
+  public readonly motivo: MotivoAcaoIndisponivel | MotivoGruposDesligados | null;
 
   constructor(codigo: string, mensagem: string, status: number, requestId: string | null = null, motivo: string | null = null) {
     super(mensagem);

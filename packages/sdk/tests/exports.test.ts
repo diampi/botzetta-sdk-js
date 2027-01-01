@@ -43,6 +43,7 @@ const RAIZ_EXPORTS = [
   "contextoMensagemAtualizada",
   "contextoGrupo",
   "contextoParticipantesGrupo",
+  "contextoPedidoGrupo",
   "contextoMensagem",
   "contextoMensagemConversa",
   "criarChaveApp",

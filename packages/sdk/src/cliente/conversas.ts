@@ -5,7 +5,7 @@ export interface Chamadas {
   /** Repetida em 5xx. `esperaMinimaMs`: vale mesmo com um `timeoutMs` menor. */
   obter: <T>(caminho: string, consulta?: Record<string, string | number | undefined>, esperaMinimaMs?: number) => Promise<T>;
   escrever: <T>(metodo: string, caminho: string, corpo?: unknown) => Promise<T>;
-  criar: <T>(caminho: string, corpo: unknown, o: { idempotencyKey: string }) => Promise<T>;
+  criar: <T>(caminho: string, corpo: unknown, o: { idempotencyKey: string; esperaMinimaMs?: number }) => Promise<T>;
 }
 
 export const criarConversas = ({ obter, escrever, criar }: Chamadas) => ({

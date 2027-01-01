@@ -350,6 +350,7 @@ export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença 
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
 export type * from "./tiposConversas"; // 1.46: conversas, com ou sem ticket
+export type * from "./tiposGrupos"; // 1.61: criar grupo e cuidar da entrada
 export type * from "./tiposCanais"; // 1.47: canal trazido por um app
 export type * from "./tiposMensagens"; // 1.48
 export type * from "./tiposConteudo"; // 1.55

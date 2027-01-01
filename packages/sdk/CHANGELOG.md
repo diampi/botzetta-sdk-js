@@ -1,5 +1,16 @@
 # @botzetta/sdk
 
+## 2.23.0
+
+### Minor Changes
+
+- `grupos` (API 1.61): `criar`, `convite`, `trocarConvite`, `pedidos` e `responderPedidos`. As pessoas entram pelo link; não há como adicionar alguém.
+- Escopos `grupos:criar` e `grupos:escrever`, de risco alto. A empresa ainda precisa liberar em cada conexão (`grupos.administra`).
+- Evento `grupo.pedido-alterado`, com `contextoPedidoGrupo`.
+- `NucleoErro.motivo` também vem em `ERR_GRUPOS_DESLIGADOS`: `conexao`, `recebimento` ou `operacao`.
+- `recursos` da conexão ganha `grupo_criar` e `grupo_convite`.
+- Só tipos: um valor de `EventoWebhook.contexto` pode ser um `{ id, contatoId }`.
+
 ## 2.22.0
 
 ### Minor Changes
