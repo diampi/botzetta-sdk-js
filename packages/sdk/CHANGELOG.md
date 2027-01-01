@@ -1,5 +1,12 @@
 # @botzetta/sdk
 
+## 2.24.0
+
+### Minor Changes
+
+- `grupos` (API 1.62): `editar` (nome, descrição, foto, mensagens temporárias ou uma regra, um campo por chamada), `removerParticipante`, `promover`, `rebaixar` e `sair`.
+- `recursos` da conexão ganha `grupo_administrar`.
+
 ## 2.23.0
 
 ### Minor Changes

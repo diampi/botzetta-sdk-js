@@ -364,6 +364,21 @@ const { dados: equipe } = await e.usuarios.listar({ mesmaEquipeDe: 4 }); // usua
 
 `atendimentos` conta tickets; `passagens`, cada vez que um ticket passou por alguém. Consulta que demora demais responde 503 `ERR_CONSULTA_DEMORADA`: reduza o período. Muitas ao mesmo tempo respondem 429 com `Retry-After`.
 
+#### Administrar o grupo (API 1.62)
+
+Com `grupos:escrever`, e só se a conexão for administradora (`grupo.administra`). Uma mudança por chamada:
+
+```ts
+await e.grupos.editar(conversaId, { nome: "Turma de fevereiro" });
+await e.grupos.editar(conversaId, { regras: { soAdministradoresEnviam: true } });
+
+const { dados: pessoas } = await e.conversas.participantes(conversaId);
+await e.grupos.promover(conversaId, pessoas[0].id);
+await e.grupos.removerParticipante(conversaId, pessoas[1].id);
+
+await e.grupos.sair(conversaId, { idempotencyKey: `sair-${conversaId}` }); // a conversa fica só para leitura
+```
+
 ### Campos personalizados e grupos (API 1.20)
 
 O app mantém as definições dos campos personalizados de pessoa e os grupos (seções da ficha) como a tela: criar e editar com `pessoas:escrever`, excluir com `pessoas:excluir`.

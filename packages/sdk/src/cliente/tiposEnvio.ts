@@ -35,6 +35,8 @@ export type RecursoConexao =
   | "grupo_criar"
   /** 1.61: `grupos.convite` e `grupos.pedidos`. */
   | "grupo_convite"
+  /** 1.62: `grupos.editar`, `sair`, `removerParticipante`, `promover` e `rebaixar`. */
+  | "grupo_administrar"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */

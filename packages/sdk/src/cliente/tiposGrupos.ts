@@ -1,4 +1,5 @@
-// Criar grupo e cuidar da entrada nele, API 1.61.
+// Criar grupo e cuidar da entrada nele, API 1.61. Mudar o grupo, API 1.62.
+import type { RegrasGrupo } from "./tiposConversas";
 
 /** `grupos.criar`. */
 export interface CriarGrupo {
@@ -49,6 +50,23 @@ export interface RespostaPedido {
   /** `recusado`: o WhatsApp não aceitou; `nao_encontrado`: não há mais pedido desta pessoa. */
   resultado: "feito" | "recusado" | "nao_encontrado";
 }
+
+/** Exatamente uma das chaves de `T`. */
+type SoUma<T> = { [K in keyof T]: Pick<T, K> & { [O in Exclude<keyof T, K>]?: never } }[keyof T];
+
+/** 1.62: `grupos.editar`. Um campo por chamada. */
+export type EditarGrupo = SoUma<{
+  /** Até 100 caracteres. */
+  nome: string;
+  /** Até 2048 caracteres; null tira. */
+  descricao: string | null;
+  /** A foto: JPEG ou PNG da empresa, até 5 MB; null tira. */
+  midiaId: number | null;
+  /** Mensagens temporárias por 24 horas, 7 dias ou 90 dias; null desliga. */
+  temporaria: { duracaoSegundos: 86400 | 604800 | 7776000 } | null;
+  /** Uma regra por chamada. */
+  regras: SoUma<RegrasGrupo>;
+}>;
 
 /** `NucleoErro.motivo` em `ERR_GRUPOS_DESLIGADOS`. */
 export type MotivoGruposDesligados =

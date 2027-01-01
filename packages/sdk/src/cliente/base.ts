@@ -174,7 +174,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
       const c = { ...extra, companyId } as C;
       const get = <T>(caminho: string, consulta?: OpcoesChamada["consulta"]) => chamar<T>("GET", caminho, c, { consulta, repetivel: true });
       // Escrita idempotente por natureza (PATCH/PUT e ações de estado): pode repetir em 5xx/timeout.
-      const escrever = <T>(metodo: string, caminho: string, corpo?: unknown) => chamar<T>(metodo, caminho, c, { corpo: corpo ?? {}, repetivel: true });
+      const escrever = <T>(metodo: string, caminho: string, corpo?: unknown, esperaMinimaMs?: number) =>
+        chamar<T>(metodo, caminho, c, { corpo: corpo ?? {}, repetivel: true, esperaMinimaMs });
       // POST que cria registro ou envia mensagem: Idempotency-Key obrigatória (repetir a chave nunca duplica).
       const criar = <T>(caminho: string, corpo: unknown, o: { idempotencyKey: string; esperaMinimaMs?: number }) =>
         chamar<T>("POST", caminho, c, { corpo, idempotencyKey: o.idempotencyKey, esperaMinimaMs: o.esperaMinimaMs, repetivel: true });
