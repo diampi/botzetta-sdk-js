@@ -1,5 +1,14 @@
 # @botzetta/sdk
 
+## 2.30.0
+
+### Minor Changes
+
+- Pessoas vinculadas (API 1.68): `pessoas.vinculos` (`listar`, `criar` com Idempotency-Key, `atualizar` e `remover`) e o catálogo `tiposVinculo.listar()`, com os escopos `pessoas:ler` e `pessoas:escrever`.
+- `pessoas.listar` aceita `vinculadaA` e `relacao`, e `PessoaDetalhe` ganha `vinculos` (opcional no tipo).
+- `ComplementoPessoa` ganha `vinculo`: cada mudança gera um `pessoa.atualizada` para cada uma das duas pessoas. Versões anteriores do SDK continuam funcionando; nelas, `contextoComplementoPessoa` devolve `null` para esse complemento.
+- Na API 1.68, a `busca` por telefone em `pessoas.listar` acha o número com ou sem máscara.
+
 ## 2.29.0
 
 ### Minor Changes

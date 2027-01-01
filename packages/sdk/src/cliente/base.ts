@@ -3,19 +3,19 @@ import { NucleoErro } from "../erros/NucleoErro";
 import { CABECALHO_VERSAO_API, PREFIXO_API, VERSAO_API } from "../constantes";
 import { baseSegura } from "../url";
 import { criarAcoesNaMensagem } from "./acoesNaMensagem";
+import { criarComplementos } from "./complementos";
 import { criarConversas, type Chamadas } from "./conversas";
 import { esperaDoEnvio } from "./envio";
 import { criarGrupos } from "./grupos";
 import { criarMetricas, csv } from "./metricas";
 import type { EventoApp, EventoNucleoDeApp } from "../eventos";
 import type {
-  Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, ContatoPessoa, CriarContatoPessoa,
-  CriarDocumentoPessoa, CriarEnderecoPessoa, CriarOportunidade, CriarPessoa, DadosContatoPessoa, DadosDocumentoPessoa,
-  DadosEnderecoPessoa, DadosOportunidade, DadosPessoa, DocumentoPessoa, EnderecoPessoa, EnviarMensagem, EntidadeMidiaPropria, EnviarMidia, Fila, FiltrosMidias, LinkMidia, LinkMidiaCriado, OpcoesCopiaMidia, OpcoesLinkMidia,
+  Aniversariante, BuscaAniversariantes, CampoPersonalizado, CampoValor, Cidade, Contato, CriarOportunidade, CriarPessoa,
+  DadosOportunidade, DadosPessoa, EnviarMensagem, EntidadeMidiaPropria, EnviarMidia, Fila, FiltrosMidias, LinkMidia, LinkMidiaCriado, OpcoesCopiaMidia, OpcoesLinkMidia,
   FiltrosAniversariante, HistoricoParams, ItemSimples, ListarCidadesParams, ListarContatosParams, ListarOportunidadesParams,
   ListarPessoasParams, ListarTicketsParams, Mensagem, MensagemEnviada, Midia, MidiaListada, NotaTicket, Notificacao, Oportunidade,
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
-  TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, TagResolvida, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
+  TipoDocumento, TipoEndereco, TipoPessoa, TipoVinculo, TransferirTicket, TagCatalogo, TagResolvida, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
   BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
   GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, DadosWhatsapp, CriarLinkChamada, LinkChamada, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
@@ -194,20 +194,6 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
           cursor = pg.proximoCursor ?? undefined;
         } while (cursor);
       }
-      /**
-       * 1.12: CRUD de um complemento aninhado na pessoa (/pessoas/:id/<recurso>[/:filhoId]).
-       * O filho é sempre conferido junto com a pessoa: id de outra pessoa ou empresa → 404.
-       */
-      const complemento = <T, Criar, Dados>(recurso: string) => ({
-        listar: (pessoaId: number) => get<{ dados: T[] }>(`/pessoas/${pessoaId}/${recurso}`),
-        criar: (pessoaId: number, dados: Criar, o: { idempotencyKey: string }) => criar<T>(`/pessoas/${pessoaId}/${recurso}`, dados, o),
-        atualizar: (pessoaId: number, id: number, dados: Dados) => escrever<T>("PATCH", `/pessoas/${pessoaId}/${recurso}/${id}`, dados),
-        /**
-         * Remove (soft-delete). Repetir a remoção de um id já removido → 404. Como o DELETE é repetido em
-         * 5xx/timeout, um 404 pode significar que a primeira tentativa já removeu: trate 404 como "já removido".
-         */
-        remover: (pessoaId: number, id: number) => chamar<void>("DELETE", `/pessoas/${pessoaId}/${recurso}/${id}`, c, { repetivel: true })
-      });
       return {
         pessoas: {
           listar: (p: ListarPessoasParams = {}) =>
@@ -228,12 +214,14 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
               origemCadastro: p.origemCadastro,
               recusaMensagens: p.recusaMensagens === undefined ? undefined : String(p.recusaMensagens),
               tipos: lista(p.tipos),
+              vinculadaA: p.vinculadaA,
+              relacao: p.relacao,
               atualizadoDesde:
                 p.atualizadoDesde instanceof Date ? p.atualizadoDesde.toISOString() : p.atualizadoDesde,
               pagina: p.pagina,
               porPagina: p.porPagina
             }),
-          /** Inclui tags, campos, statusCadastro, (1.12) contatos, documentos, endereços e tipos, (1.13) nacionalidade, estado civil, profissão e origem e (1.17) observação. */
+          /** Inclui tags, campos, statusCadastro, (1.12) contatos, documentos, endereços e tipos, (1.13) nacionalidade, estado civil, profissão e origem, (1.17) observação e (1.68) vínculos. */
           obter: (id: number) => get<PessoaDetalhe>(`/pessoas/${id}`),
           /** pessoas:escrever. Sempre cria (nunca deduplica). */
           criar: (dados: CriarPessoa, o: { idempotencyKey: string }) => criar<PessoaDetalhe>("/pessoas", dados, o),
@@ -251,12 +239,7 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
             escrever<{ campos: CampoValor[] }>("PUT", `/pessoas/${id}/campos`, { campos }),
           /** 1.12: substitui os tipos da pessoa (ids de `tiposPessoa.listar()`; lista vazia remove todos). */
           definirTipos: (id: number, tipos: number[]) => escrever<{ tipos: TipoPessoa[] }>("PUT", `/pessoas/${id}/tipos`, { tipos }),
-          /** 1.12: contatos da ficha. Um WhatsApp também vira contato do atendimento vinculado à pessoa. */
-          contatos: complemento<ContatoPessoa, CriarContatoPessoa, DadosContatoPessoa>("contatos"),
-          /** 1.12 */
-          documentos: complemento<DocumentoPessoa, CriarDocumentoPessoa, DadosDocumentoPessoa>("documentos"),
-          /** 1.12: `listar` traz o padrão primeiro. */
-          enderecos: complemento<EnderecoPessoa, CriarEnderecoPessoa, DadosEnderecoPessoa>("enderecos"),
+          ...criarComplementos(chamadas, caminho => chamar<void>("DELETE", caminho, c, { repetivel: true })),
           /**
            * 1.17, pessoas:escrever: registra que a pessoa recusa mensagens (antigo opt-out). Envios de app para
            * ela passam a ser recusados (422 ERR_DESTINO_OPT_OUT) e os follow-ups do CRM são cancelados. Idempotente.
@@ -398,6 +381,8 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         tiposContato: { listar: () => get<{ dados: TipoContato[] }>("/tipos-contato") },
         tiposDocumento: { listar: () => get<{ dados: TipoDocumento[] }>("/tipos-documento") },
         tiposEndereco: { listar: () => get<{ dados: TipoEndereco[] }>("/tipos-endereco") },
+        /** 1.68, pessoas:ler: relações que um vínculo entre pessoas pode ter. */
+        tiposVinculo: { listar: () => get<{ dados: TipoVinculo[] }>("/tipos-vinculo") },
         /** Tipos de pessoa da empresa (cliente, fornecedor…). Ler: pessoas:ler. 1.19: escrita como `tags`. */
         tiposPessoa: {
           /** 1.19: `busca` no nome. */

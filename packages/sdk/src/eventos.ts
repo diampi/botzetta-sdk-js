@@ -103,8 +103,9 @@ export interface EventoWebhook {
 /**
  * 1.12: complemento da pessoa que mudou em `pessoa.atualizada`. 1.17: + `tag` e `campo` (campo personalizado).
  * 1.18: + `canal` (contato do atendimento vinculado, desvinculado ou marcado/desmarcado como padrão).
+ * 1.68: + `vinculo` (pessoa vinculada); sai um evento para cada uma das duas pessoas.
  */
-export type ComplementoPessoa = "contato" | "documento" | "endereco" | "tipo" | "tag" | "campo" | "canal";
+export type ComplementoPessoa = "contato" | "documento" | "endereco" | "tipo" | "tag" | "campo" | "canal" | "vinculo";
 export type AcaoComplementoPessoa = "criado" | "alterado" | "removido";
 
 /** Contexto de `pessoa.atualizada` quando o que mudou foi um complemento da pessoa (1.12). */
@@ -116,17 +117,18 @@ export interface ContextoComplementoPessoa {
    * Id do contato, documento ou endereço; em `tipo`, o id do tipo da pessoa (GET /tipos-pessoa); 1.17: em
    * `tag`, o id da tag (só `criado`/`removido`); em `campo`, o `campoId` do campo personalizado; 1.18: em
    * `canal`, o id do contato do atendimento (GET /contatos/:id). Revincular a outra pessoa gera `removido` para a
-   * pessoa anterior e `criado` para a nova; `alterado` = mudou o canal padrão.
+   * pessoa anterior e `criado` para a nova; `alterado` = mudou o canal padrão. 1.68: em `vinculo`, o id do vínculo,
+   * o mesmo nos dois eventos.
    */
   id: number;
 }
 
-const COMPLEMENTOS: readonly string[] = ["contato", "documento", "endereco", "tipo", "tag", "campo", "canal"];
+const COMPLEMENTOS: readonly string[] = ["contato", "documento", "endereco", "tipo", "tag", "campo", "canal", "vinculo"];
 const ACOES: readonly string[] = ["criado", "alterado", "removido"];
 
 /**
  * Devolve o contexto tipado quando o evento é `pessoa.atualizada` de um complemento (contato,
- * documento, endereço, tipo e, desde a 1.17, tag e campo personalizado); `null` nos demais casos,
+ * documento, endereço, tipo e, desde a 1.17, tag e campo personalizado; 1.68, vínculo); `null` nos demais casos,
  * inclusive quando mudou a própria pessoa.
  */
 export function contextoComplementoPessoa(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoComplementoPessoa | null {

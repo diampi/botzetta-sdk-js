@@ -65,7 +65,7 @@ await botzetta.empresa(companyId).mensagens.enviar(
 
 Cada chamada usa o token da instalação daquela empresa, renovado sozinho 60 s antes de expirar, com um refresh por vez **dentro do processo**. Com várias instâncias do app, duas podem tentar renovar juntas: o Botzetta tolera o reuso do refresh por alguns segundos e o cliente usa o par que a outra instância salvou, mas o mais seguro é serializar a renovação por empresa (ex.: um lock no seu banco dentro de `salvar`/`obter`). Leituras e escritas idempotentes são repetidas em 5xx, timeout ou falha de rede. Erros chegam como `NucleoErro` (`codigo`, `status`, `requestId`, `tentarDeNovo`, `final`, `assinaturaBloqueada`).
 
-Recursos: `pessoas`, `contatos`, `whatsapps`, `departamentos`, `conversas`, `tags`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
+Recursos: `pessoas`, `contatos`, `whatsapps`, `departamentos`, `conversas`, `tags`, `usuarios`, `mensagens`, `midias`, `realtime`, `notificacoes`, `camposPersonalizados`, `crm` (pipelines e oportunidades), `tickets`, `historico` e os catálogos `tiposContato`, `tiposDocumento`, `tiposEndereco`, `tiposPessoa`, `tiposVinculo` e `cidades`. Os tipos de cada resposta são exportados (`PessoaDetalhe`, `Oportunidade`, `Ticket`…).
 
 Os templates do WhatsApp saíram do núcleo na API 1.32 (SDK 2.0): o recurso `templates`, o tipo `Template`, o escopo `templates:ler` e `conteudo.templateId` foram removidos. Envie o texto pronto em `conteudo.texto` e leia os templates pela API pública do app de agendamentos (`apps.chamar("agendamentos", 1, "GET", "templates")`, escopo `agendamentos.templates:ler`).
 
@@ -89,6 +89,20 @@ await e.pessoas.definirTipos(42, [3]); // ids de e.tiposPessoa.listar()
 ```
 
 Leitura com `pessoas:ler` e escrita com `pessoas:escrever`. Id de outra pessoa ou de outra empresa devolve 404 `ERR_NAO_ENCONTRADO`; um WhatsApp que já é de outra pessoa, 409 `ERR_CONTATO_EXISTENTE`. Cada mudança dispara `pessoa.atualizada` com o complemento no `contexto`: use `contextoComplementoPessoa(evento)` para lê-lo tipado.
+
+### Pessoas vinculadas (API 1.68)
+
+`pessoas.vinculos` liga duas pessoas da mesma empresa (família, sócio, funcionário, indicação). Um vínculo aparece nas duas fichas: `relacao` é o que a pessoa vinculada é da pessoa consultada, e a outra ficha mostra a relação inversa.
+
+```ts
+// João (43) é filho da Maria (42)
+const v = await e.pessoas.vinculos.criar(42, { pessoaId: 43, relacao: "filho" }, { idempotencyKey: "vinculo-42-43-filho" });
+await e.pessoas.vinculos.listar(43);                            // [{ pessoa: { id: 42, nome: "MARIA" }, relacao: "pai_mae", ... }]
+await e.pessoas.vinculos.atualizar(42, v.id, { observacao: "Autorizado a retirar" });
+await e.pessoas.listar({ vinculadaA: 42, relacao: "filho" });   // os filhos da Maria
+```
+
+As relações estão em `tiposVinculo.listar()`. A resposta traz da pessoa vinculada só `id` e `nome`. Relação repetida entre as mesmas pessoas devolve 409 `ERR_CONFLITO`. Cada mudança gera dois `pessoa.atualizada`, um para cada pessoa, com `complemento: "vinculo"` e o mesmo `id`.
 
 ### Status do cadastro e campos da tela (API 1.13)
 

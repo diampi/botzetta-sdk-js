@@ -3,6 +3,7 @@
  * Mudança incompatível aqui só em versão major do pacote.
  */
 import type { JanelaComercial } from "./tiposCrm";
+import type { RelacaoPessoa, VinculoPessoa } from "./tiposVinculos";
 
 export interface Paginado<T> {
   dados: T[];
@@ -48,6 +49,10 @@ export interface ListarPessoasParams {
   recusaMensagens?: boolean;
   /** 1.17: tem algum destes tipos (ids de `tiposPessoa.listar()`). */
   tipos?: number[];
+  /** 1.68: só quem tem vínculo com esta pessoa. Pessoa de outra empresa → 404 ERR_NAO_ENCONTRADO. */
+  vinculadaA?: number;
+  /** 1.68: o que a pessoa listada é de `vinculadaA`. Só vale junto com `vinculadaA` (sem ela, 400). */
+  relacao?: RelacaoPessoa;
   /**
    * 1.17: alterados a partir deste instante (data e hora ISO 8601 **com fuso**, ou um `Date`). Para
    * sincronizar: guarde o instante de início da leitura e percorra todas as páginas.
@@ -315,6 +320,8 @@ export interface PessoaDetalhe extends Pessoa {
   enderecos?: EnderecoPessoa[];
   /** 1.12: tipos da pessoa (cliente, fornecedor...), ordenados por nome. */
   tipos?: TipoPessoa[];
+  /** 1.68: pessoas vinculadas, por nome. Ausente em API mais antiga. */
+  vinculos?: VinculoPessoa[];
 }
 
 export interface DadosPessoa {
@@ -350,6 +357,7 @@ export interface CriarPessoa extends DadosPessoa {
 
 // 1.20: campos personalizados e grupos ficam em arquivo próprio (limite de tamanho do arquivo).
 export type * from "./tiposCamposPersonalizados";
+export type * from "./tiposVinculos"; // 1.68: pessoas vinculadas
 export type * from "./tiposAtendimento"; // 1.25: follow-up, empresa, presença e integrações
 export type * from "./tiposAgente"; // 1.28: x-agente e catálogo do agente
 export type * from "./tiposContrato"; // 1.30: eventos de apps e contribuições
