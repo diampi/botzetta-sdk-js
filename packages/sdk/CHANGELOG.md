@@ -1,5 +1,13 @@
 # @botzetta/sdk
 
+## 2.28.0
+
+### Minor Changes
+
+- Ligações (API 1.66): `whatsapps.alterar(id, { recusarLigacoes })`, com o escopo novo `whatsapps:escrever`, de risco alto. `Whatsapp` ganha `recusarLigacoes`, e `recursos` ganha `recusar_ligacao`.
+- A ligação não atendida traz `conteudo` do tipo `ligacao`, com `situacao` (`perdida` ou `recusada`) e `video`. O `tipo` continua `call_log`.
+- `contextoLigacao` ganha `situacao`, `video` e `ligouEm`, a hora em que a pessoa ligou.
+
 ## 2.27.0
 
 ### Minor Changes

@@ -34,7 +34,7 @@ export const CATALOGO_EVENTOS = {
   "conversa.criada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa criada" },
   /** 1.46: mudou a IA, o app responsável ou a pessoa, a conversa foi unificada, (1.51) o contato foi excluído ou (1.63) o telefone que o contato escondia apareceu. Mensagem nova não gera. Veja `contextoConversa`. */
   "conversa.atualizada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa atualizada" },
-  /** 1.48: ligação perdida, gravada na conversa. Veja `contextoLigacao`. */
+  /** 1.48: ligação que ninguém atendeu, perdida ou (1.66) recusada, gravada na conversa. Uma vez por ligação. Veja `contextoLigacao`. */
   "conversa.ligacao-recebida": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Ligação recebida e não atendida" },
   "mensagem.recebida": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem recebida do contato" },
   "mensagem.enviada": { escopo: "mensagens:ler", recursoTipo: "mensagem", rotulo: "Mensagem enviada ao contato" },
@@ -260,13 +260,23 @@ export interface ContextoLigacao {
   contatoId: number | null;
   /** O registro da ligação no histórico (`tipo: "call_log"`). */
   mensagemId: number | null;
+  /** 1.66. */
+  situacao?: "perdida" | "recusada";
+  /** 1.66: ligação de vídeo; null = não deu para saber. */
+  video?: boolean | null;
+  /** 1.66: quando a pessoa ligou (ISO 8601). Com a conexão fora do ar, o evento sai bem depois: confira antes de responder. */
+  ligouEm?: string;
 }
 
 /** Devolve o contexto tipado de `conversa.ligacao-recebida` (API 1.48 ou mais nova); `null` nos demais casos. */
 export function contextoLigacao(evento: Pick<EventoWebhook, "evento" | "contexto">): ContextoLigacao | null {
   const c = evento.contexto;
   if (evento.evento !== "conversa.ligacao-recebida" || !c) return null;
-  return { conexaoId: numeroOuNulo(c.conexaoId), contatoId: numeroOuNulo(c.contatoId), mensagemId: numeroOuNulo(c.mensagemId) };
+  const r: ContextoLigacao = { conexaoId: numeroOuNulo(c.conexaoId), contatoId: numeroOuNulo(c.contatoId), mensagemId: numeroOuNulo(c.mensagemId) };
+  if (c.situacao === "perdida" || c.situacao === "recusada") r.situacao = c.situacao;
+  if ("video" in c) r.video = typeof c.video === "boolean" ? c.video : null;
+  if (typeof c.ligouEm === "string") r.ligouEm = c.ligouEm;
+  return r;
 }
 
 /** Contexto de `conexao.limite-alterado` (1.54). A conexão (`whatsappId`) está em `recurso.id`. */

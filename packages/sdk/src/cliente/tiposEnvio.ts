@@ -41,6 +41,8 @@ export type RecursoConexao =
   | "pedido_itens"
   /** 1.65: `conversas.bloquear` e `desbloquear`. Também em conta comum. */
   | "bloquear"
+  /** 1.66: `whatsapps.alterar` com `recusarLigacoes`. */
+  | "recusar_ligacao"
   | (string & {});
 
 /** O que muda no texto ou na mídia comum. Não vale com `album`, `cartaoContatoId` nem `encaminharId`. */

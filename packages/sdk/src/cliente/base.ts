@@ -17,7 +17,7 @@ import type {
   PaginaCursor, Paginado, PessoaDetalhe, PessoaResumo, Pipeline, PreviaAniversariantes, Tag, Ticket, TipoContato,
   TipoDocumento, TipoEndereco, TipoPessoa, TransferirTicket, TagCatalogo, TagResolvida, CriarTag, DadosTag, CriarTipoPessoa, DadosTipoPessoa,
   BuscaCatalogoParams, ListarCamposPersonalizadosParams, CriarCampoPersonalizado, DadosCampoPersonalizado,
-  GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
+  GrupoCampoPersonalizado, CriarGrupoCampoPersonalizado, DadosGrupoCampoPersonalizado, Usuario, Whatsapp, DadosWhatsapp, CriarWebhookEmpresa, DadosWebhookEmpresa,
   EntregaWebhookEmpresa, EventoDisponivelWebhook, FiltroEntregasWebhook, ListaWebhooksEmpresa, TesteWebhookEmpresa,
   WebhookEmpresa, WebhookEmpresaComSegredo, FollowupOportunidade, CriarFollowup, Empresa, EstadoDigitando, IntegracaoResumo,
   IntegracaoCopiada, MensagemTranscrita, OpcoesTranscricao, PlanoDoApp, RecursoPlano, ResumoCasoGravado, CatalogoAgente,
@@ -307,6 +307,13 @@ export function criarClienteBase<C extends ContextoChamada = ContextoChamada>(op
         whatsapps: {
           listar: () => get<{ dados: Whatsapp[] }>("/whatsapps"),
           obter: (id: number) => get<Whatsapp>(`/whatsapps/${id}`),
+          /**
+           * 1.66, whatsapps:escrever: com `recusarLigacoes`, o WhatsApp da empresa para de tocar e cada ligação fica registrada na
+           * conversa como recusada. Muda o telefone da empresa: só ligue a pedido dela, e nunca num número também atendido no celular.
+           * Vale na próxima ligação, mesmo com a conexão fora do ar. Canal sem `recusar_ligacao` em `recursos` → 422
+           * ERR_CANAL_NAO_SUPORTADO; conexão de outra empresa → 404.
+           */
+          alterar: (id: number, dados: DadosWhatsapp) => escrever<Whatsapp>("PATCH", `/whatsapps/${id}`, dados),
           /**
            * 1.31, whatsapps:credenciais — só app interno (token `servico`; parceiro e chave → 403 ERR_ATOR_NAO_PERMITIDO).
            * Credencial da API oficial da Meta da conexão, em claro: guarde cifrada, nunca em log, nem a devolva ao

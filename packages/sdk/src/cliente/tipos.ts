@@ -125,7 +125,7 @@ export interface PreviaAniversariantes {
   amostra: { id: number; nome: string }[];
 }
 
-export type { LimiteConexao, Whatsapp } from "./tiposConexao";
+export type { DadosWhatsapp, LimiteConexao, Whatsapp } from "./tiposConexao";
 
 /** Tag de pessoa (GET /tags, escopo pessoas:ler). */
 export interface Tag {

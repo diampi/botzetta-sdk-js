@@ -114,6 +114,11 @@ export interface FormasConteudo {
   figurinha: { animada: boolean };
   /** Sem `midia`, o WhatsApp só a mostra no celular. */
   visualizacao_unica: { midia?: "imagem" | "video" | "audio" };
+  /**
+   * 1.66: ligação que ninguém atendeu (`tipo: "call_log"`). `recusada` = pela conexão ou no celular; `perdida` = quem ligou desistiu ou
+   * tocou até o fim. `video: null` = não deu para saber. Nas anteriores à 1.66, `conteudo` é null.
+   */
+  ligacao: { situacao: "perdida" | "recusada"; video: boolean | null };
   /** O WhatsApp só a mostra no celular. */
   indisponivel: { motivo: "conversa_restrita" | "conta_hospedada" };
   /** Tipo que o Botzetta ainda não conhece; `tipoOriginal` é o nome dele no provedor. */
@@ -136,8 +141,8 @@ export type ConteudoMensagem = {
 
 /** O que `canais.receber` aceita: sem os tipos, os campos e as marcas que só o Botzetta preenche. */
 export type ConteudoDoCanal = {
-  [T in Exclude<TipoConteudo, "indisponivel" | "desconhecida" | "midia" | "texto">]: {
+  [T in Exclude<TipoConteudo, "ligacao" | "indisponivel" | "desconhecida" | "midia" | "texto">]: {
     tipo: T;
     marcas?: Pick<MarcasMensagem, "temporaria" | "gif">;
   } & Omit<FormasConteudo[T], "apresentacao" | "mensagemId" | "digitada" | "itensSituacao">;
-}[Exclude<TipoConteudo, "indisponivel" | "desconhecida" | "midia" | "texto">];
+}[Exclude<TipoConteudo, "ligacao" | "indisponivel" | "desconhecida" | "midia" | "texto">];

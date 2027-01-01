@@ -23,6 +23,13 @@ export interface Whatsapp {
     /** Administração em pausa até esta data (ISO 8601); null = sem pausa. */
     pausadoAte: string | null;
   };
+  /** 1.66: a conexão recusa as ligações individuais, e o telefone da empresa para de tocar. Muda em `whatsapps.alterar`. */
+  recusarLigacoes?: boolean;
+}
+
+/** 1.66: o que `whatsapps.alterar` muda na conexão. */
+export interface DadosWhatsapp {
+  recusarLigacoes: boolean;
 }
 
 /** 1.54: o WhatsApp limitou a conta. Quem já escreveu para a conexão, e grupo, continuam recebendo. */

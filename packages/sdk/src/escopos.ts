@@ -43,7 +43,9 @@ export const ESCOPOS = [
   "grupos:criar",
   "grupos:escrever",
   // API 1.65.0
-  "conversas:bloquear"
+  "conversas:bloquear",
+  // API 1.66.0
+  "whatsapps:escrever"
 ] as const;
 
 export type Escopo = (typeof ESCOPOS)[number];
@@ -110,6 +112,10 @@ export const CATALOGO_ESCOPOS: Record<Escopo, { rotulo: string; risco: RiscoEsco
   },
   "conversas:bloquear": {
     rotulo: "Bloquear e desbloquear clientes no WhatsApp da empresa",
+    risco: "alto"
+  },
+  "whatsapps:escrever": {
+    rotulo: "Mudar as opções das conexões de WhatsApp, como recusar ligações",
     risco: "alto"
   }
 };
