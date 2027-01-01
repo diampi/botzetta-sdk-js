@@ -68,3 +68,8 @@ describe("mensagem.atualizada (1.56)", () => {
     expect(contextoMensagemConversa({ evento: "mensagem.atualizada", contexto })).toBeNull();
   });
 });
+
+it("1.63: o telefone que o contato escondia apareceu", () => {
+  const contexto = { conexaoId: 1, contatoId: 4, pessoaId: null, tipo: "individual", campos: ["contato"] };
+  expect(contextoConversa({ evento: "conversa.atualizada", contexto } as never)?.campos).toEqual(["contato"]);
+});

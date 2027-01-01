@@ -32,7 +32,7 @@ export const CATALOGO_EVENTOS = {
   "ticket.app-responsavel-alterado": { escopo: "tickets:ler", recursoTipo: "ticket", rotulo: "App responsável pela conversa mudou" },
   /** 1.46 */
   "conversa.criada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa criada" },
-  /** 1.46: mudou a IA, o app responsável ou a pessoa, a conversa foi unificada ou (1.51) o contato foi excluído. Mensagem nova não gera. Veja `contextoConversa`. */
+  /** 1.46: mudou a IA, o app responsável ou a pessoa, a conversa foi unificada, (1.51) o contato foi excluído ou (1.63) o telefone que o contato escondia apareceu. Mensagem nova não gera. Veja `contextoConversa`. */
   "conversa.atualizada": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Conversa atualizada" },
   /** 1.48: ligação perdida, gravada na conversa. Veja `contextoLigacao`. */
   "conversa.ligacao-recebida": { escopo: "conversas:ler", recursoTipo: "conversa", rotulo: "Ligação recebida e não atendida" },
@@ -447,8 +447,8 @@ export function contextoMensagemAtualizada(evento: Pick<EventoWebhook, "evento" 
 }
 
 /** 1.46: o que mudou em `conversa.atualizada`. Versões novas podem acrescentar nomes. */
-/** `contatoId` (1.51): o contato foi excluído, e `contatoId` vem `null`. Se você guarda dados dele, apague. */
-export type CampoConversa = "iaLigada" | "appResponsavel" | "pessoaId" | "unificada" | "contatoId";
+/** `contatoId` (1.51): o contato foi excluído, e `contatoId` vem `null`. Se você guarda dados dele, apague. `contato` (1.63): apareceu o telefone que ele escondia. */
+export type CampoConversa = "iaLigada" | "appResponsavel" | "pessoaId" | "unificada" | "contatoId" | "contato";
 
 /** Contexto de `conversa.criada`/`conversa.atualizada` (1.46). A conversa está em `recurso.id`. */
 export interface ContextoConversa {

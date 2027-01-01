@@ -1,5 +1,12 @@
 # @botzetta/sdk
 
+## 2.25.0
+
+### Minor Changes
+
+- Cliente que esconde o telefone no WhatsApp (API 1.63): `Contato` e `Conversa` ganham `nomeUsuario`, e `numero` vem vazio. Responda por `contatoId` ou `conversaId`.
+- `conversa.atualizada` com `contato` em `campos`: o telefone que faltava apareceu.
+
 ## 2.24.0
 
 ### Minor Changes

@@ -11,6 +11,8 @@ export interface Conversa {
   canal: string;
   tipo: TipoConversa;
   nome: string | null;
+  /** 1.63: nome de usuário do WhatsApp do contato, sem `@`. */
+  nomeUsuario?: string | null;
   contatoId: number | null;
   pessoaId: number | null;
   /** A IA responde nesta conversa. Grupo: sempre `false`. */
