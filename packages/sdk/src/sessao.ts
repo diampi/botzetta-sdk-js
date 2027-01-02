@@ -19,6 +19,8 @@ export interface SessaoUsuario {
   perfil: string;
   acessos: string[];
   nivel: NivelBloqueio;
+  /** Nome do usuário. Ausente em Botzetta anterior à API 1.69. */
+  nome?: string;
 }
 
 export const SESSAO_TTL_PADRAO_MS = 30_000;
@@ -103,7 +105,8 @@ export function criarResolvedorSessao(op: OpcoesSessao): (token: string) => Prom
       companyId: Number(corpo.companyId),
       perfil: String(corpo.perfil ?? ""),
       acessos: corpo.acessos.map(String),
-      nivel: corpo.nivel as NivelBloqueio
+      nivel: corpo.nivel as NivelBloqueio,
+      ...(typeof corpo.nome === "string" && corpo.nome ? { nome: corpo.nome } : {})
     };
   }
 

@@ -37,6 +37,7 @@ export interface OpcoesTokenUsuario {
   perfil?: string;
   acessos?: string[];
   nivel?: "nenhum" | "aviso" | "paywall" | "total";
+  nome?: string;
   expiraEmSegundos?: number;
 }
 
@@ -113,7 +114,7 @@ export async function criarNucleoFalso(): Promise<NucleoFalso> {
   const rotas: { metodo: string; caminho: string; manipulador: ManipuladorFalso }[] = [];
   const chamadas: RequisicaoFalsa[] = [];
   const pedidos: NucleoFalso["pedidos"] = [];
-  interface SessaoFalsa { usuarioId: number; companyId: number; perfil: string; acessos: string[]; nivel: string }
+  interface SessaoFalsa { usuarioId: number; companyId: number; perfil: string; acessos: string[]; nivel: string; nome?: string }
   const sessoes = new Map<string, SessaoFalsa>();
   const revogados = new Set<string>();
   let sessaoIndisponivel = false;
@@ -180,7 +181,8 @@ export async function criarNucleoFalso(): Promise<NucleoFalso> {
       companyId: op.companyId,
       perfil: op.perfil ?? "user",
       acessos: op.acessos ?? ["*"],
-      nivel: op.nivel ?? "nenhum"
+      nivel: op.nivel ?? "nenhum",
+      ...(op.nome ? { nome: op.nome } : {})
     });
     return assinar(chave, { tipo: "usuario", cid: op.companyId, ver: 0, jti }, `app:${op.slug}`, op.expiraEmSegundos ?? 600, String(op.userId));
   };

@@ -18,6 +18,8 @@ export interface ContextoRequisicao {
   perfil?: string;
   acessos?: string[];
   nivel?: NivelBloqueio;
+  /** Nome do usuário. Ausente em Botzetta anterior à API 1.69. */
+  nome?: string;
 }
 
 export interface ContextoUsuario extends ContextoRequisicao {
@@ -68,7 +70,8 @@ export function autenticarUsuario(op: OpcoesAutenticacao): RequestHandler {
         userId: sessao.usuarioId,
         perfil: sessao.perfil,
         acessos: sessao.acessos,
-        nivel: sessao.nivel
+        nivel: sessao.nivel,
+        ...(sessao.nome ? { nome: sessao.nome } : {})
       };
       next();
     } catch (e) {

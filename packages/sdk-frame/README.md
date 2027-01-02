@@ -46,7 +46,7 @@ try {
 |---|---|
 | `iniciarFrame({ origensHost, timeoutMs? })` | Conecta ao host e resolve com o cliente. Rejeita com `ErroFrame` se a página não estiver num iframe ou se o host não responder (padrão 10 s) |
 | `obterContexto()` | Empresa, usuário, tema, idioma (BCP 47, ex.: `"pt-BR"`; ausente em host antigo), rota, app e, em extensões, os dados do ponto de extensão |
-| `obterToken()` | Token `usuario` válido |
+| `obterToken({ minimoSegundos? })` | Token `usuario` válido. Para uma operação longa, peça pelo menos esse tempo de vida (até 300 s) |
 | `navegar(caminho)` | Abre um caminho do Botzetta (ex.: `"/pessoas/42"`) |
 | `abrirPessoa(id)` | Abre o cadastro da pessoa |
 | `toast(mensagem, tipo?)` | Aviso no host: `sucesso`, `erro`, `aviso` ou `info` |
@@ -65,6 +65,9 @@ try {
 | `avisarSobreposicao(ativa)` | Avisa à mão que um modal abriu (`true`) ou fechou (`false`). Sem suporte do host, não faz nada |
 | `aoFecharSobreposicao(fn)` | O usuário clicou no escuro do host ou apertou Esc nele: feche o modal do topo |
 | `suporta(recurso)` | Se o host oferece a esta página `abrirDialogo` (`"dialogo"`), `abrirFichaPessoa` (`"ficha-pessoa"`), `iniciarConversa` (`"nova-conversa"`), o escurecimento (`"sobreposicao"`), `"tempo-real"`, `"extensoes-ticket"`, `"ficha-contato"` ou `"novo-contato"` |
+| `informarTela({ tipo, id } \| null)` | Conta ao host o que o usuário tem aberto (`ticket`, `pessoa` ou `oportunidade`), para o painel lateral. Sem suporte do host, não faz nada (só apps internos, tela inteira) |
+| `alternarPainel()` | Abre ou fecha o painel lateral do host, também pelo Ctrl+J (⌘J). Sem suporte do host, não faz nada (só apps internos, tela inteira) |
+| `aoMudarTela(fn)`, `aoMudarPainel(fn)` | No painel lateral (`host.painel`, só apps internos): o que está aberto na tela mudou; o painel abriu ou fechou |
 | `aoMudarTema(fn)` / `aoRenovarToken(fn)` | Ouvintes; devolvem a função que cancela |
 | `encerrar()` | Remove o listener de mensagens |
 

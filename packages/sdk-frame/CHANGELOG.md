@@ -1,5 +1,18 @@
 # @botzetta/sdk-frame
 
+## 1.6.0
+
+### Minor Changes
+
+- Painel lateral do host (ponto `host.painel`) e o que está aberto na tela, só para apps internos da Botzetta.
+  
+  - `contexto.extensao` com `ponto: "host.painel"` e `tela`; `aoMudarTela(fn)` e `aoMudarPainel(fn)`. No painel, `fechar()` só o esconde.
+  - `informarTela({ tipo, id } | null)` (`"informar-tela"`): a página conta ao host o que o usuário tem aberto.
+  - `alternarPainel()` (`"painel"`), também pelo Ctrl+J (⌘J). Sem suporte do host, os dois métodos não fazem nada.
+- `obterToken({ minimoSegundos })`: pede um token com pelo menos esse tempo de vida (até 300 s), para operações longas.
+  
+  Nada muda no código existente.
+
 ## 1.5.0
 
 ### Minor Changes

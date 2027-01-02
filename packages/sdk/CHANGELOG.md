@@ -5,6 +5,7 @@
 ### Minor Changes
 
 - Chamadas em nome do usuário (API 1.69), só para app interno da Botzetta: escopo `usuarios:representar`, de risco alto, `assistente.catalogo()` e os tipos `XAssistente`, `OperacaoAssistente` e `CatalogoAssistente`. Nada muda para apps de parceiro.
+- `nome` do usuário na sessão (`verificarUsuario` e `req.contexto` do `autenticarUsuario`). Ausente em Botzetta anterior.
 
 ## 2.30.0
 

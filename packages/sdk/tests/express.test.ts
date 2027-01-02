@@ -74,6 +74,12 @@ describe("autenticarUsuario", () => {
     expect(lixo.body.contexto.requestId).not.toBe("a b<script>");
   });
 
+  it("nome do usuário entra no contexto quando o Botzetta manda, e falta em versão antiga", async () => {
+    const ver = async (o: object) => (await request(app).get("/api/eu").set(comToken(await tokenUsuario(o)))).body.contexto;
+    expect((await ver({ userId: 31, nome: "Bia" })).nome).toBe("Bia");
+    expect(await ver({ userId: 32 })).not.toHaveProperty("nome");
+  });
+
   it("bloqueia escrita em paywall e total, libera leitura", async () => {
     const t = await tokenUsuario({ nivel: "paywall" });
     expect((await request(app).get("/api/eu").set(comToken(t))).status).toBe(200);

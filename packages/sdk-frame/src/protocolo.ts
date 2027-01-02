@@ -24,7 +24,9 @@ export type MetodoFrame =
   | "listarExtensoesTicket"
   | "abrirExtensaoTicket"
   | "abrirFichaContato"
-  | "criarContato";
+  | "criarContato"
+  | "informarTela"
+  | "alternarPainel";
 
 /**
  * Recursos opcionais do host (ver `ClienteFrame.suporta`).
@@ -38,6 +40,8 @@ export type MetodoFrame =
  * - "extensoes-ticket": aceita `listarExtensoesTicket` e `abrirExtensaoTicket`.
  * - "ficha-contato": aceita `abrirFichaContato`. Só vem quando o usuário pode ver contatos.
  * - "novo-contato": aceita `criarContato`. Só vem quando o usuário pode criar contatos.
+ * - "informar-tela": aceita `informarTela`.
+ * - "painel": há um painel lateral ("host.painel") para este usuário; aceita `alternarPainel`.
  */
 export type RecursoFrame =
   | "dialogo"
@@ -47,7 +51,9 @@ export type RecursoFrame =
   | "tempo-real"
   | "extensoes-ticket"
   | "ficha-contato"
-  | "novo-contato";
+  | "novo-contato"
+  | "informar-tela"
+  | "painel";
 
 /**
  * Atributo que marca o overlay de um modal (ponha no overlay do seu modal; os componentes do Botzetta já põem).
@@ -101,14 +107,26 @@ export interface PessoaDaExtensao {
 }
 
 /**
+ * O que o usuário tem aberto na tela principal (ponto "host.painel"). Só tipo e id. É contexto, não autorização;
+ * leia o resto pela API, com a permissão do usuário.
+ */
+export interface TelaAberta {
+  tipo: "ticket" | "pessoa" | "oportunidade";
+  id: number;
+}
+
+/**
  * Ponto de extensão que abriu a página; compare `ponto` para saber qual é.
  * - "ticket.acoes": diálogo aberto por um botão do ticket.
  * - "pessoa.ficha": card embutido na ficha da pessoa (só app interno da Botzetta). Não há diálogo: `fechar` e
  *   `informarRota` são recusados. Com `dialogo: true`, é uma página aberta por `abrirDialogo`: `fechar` vale.
+ * - "host.painel": painel lateral, ao lado de qualquer tela (só app interno da Botzetta). A página continua montada
+ *   quando o painel fecha e quando a tela muda (`aoMudarTela`, `aoMudarPainel`); `fechar` só esconde o painel.
  */
-export type ExtensaoDoFrame = ExtensaoTicket | ExtensaoPessoa;
+export type ExtensaoDoFrame = ExtensaoTicket | ExtensaoPessoa | ExtensaoPainel;
 export type ExtensaoTicket = { ponto: "ticket.acoes"; id: string; ticket: TicketDaExtensao; pessoa?: undefined };
 export type ExtensaoPessoa = { ponto: "pessoa.ficha"; id: string; pessoa: PessoaDaExtensao; dialogo?: boolean; ticket?: undefined };
+export type ExtensaoPainel = { ponto: "host.painel"; id: string; tela: TelaAberta | null; ticket?: undefined; pessoa?: undefined };
 
 /** `E`: os pontos que o app declara. O padrão é só "ticket.acoes", o único ponto aberto a parceiros. */
 export interface ContextoFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {

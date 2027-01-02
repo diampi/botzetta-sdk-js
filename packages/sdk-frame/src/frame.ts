@@ -12,6 +12,7 @@ import {
   type MetodoFrame,
   type RecursoFrame,
   type SinalTempoReal,
+  type TelaAberta,
   type Tema,
   type TicketDaExtensao,
   type TipoToast
@@ -75,8 +76,11 @@ export interface ResultadoConversa {
 
 export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
   obterContexto(): ContextoFrame<E>;
-  /** Token "usuario" válido: renova pelo host quando faltam menos de 30 s. */
-  obterToken(): Promise<string>;
+  /**
+   * Token "usuario" válido: renova pelo host quando faltam menos de 30 s. Operação longa: peça `minimoSegundos` de vida
+   * (até 300). Um host anterior ao parâmetro pode devolver um token com menos: confira `obterContexto().expiraEm`.
+   */
+  obterToken(opcoes?: { minimoSegundos?: number }): Promise<string>;
   /** Caminho interno do host (ex.: "/pessoas/42"). */
   navegar(caminho: string): Promise<void>;
   abrirPessoa(id: number): Promise<void>;
@@ -145,6 +149,20 @@ export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
   abrirFichaContato(opcoes: { contatoId: number; ocultarNumero?: boolean }): Promise<ResultadoDialogo>;
   /** Abre o cadastro de contato do host. Resolve `null` se o usuário desistir. Só em app interno; sem suporte, rejeita como acima. */
   criarContato(opcoes?: { telefone?: string }): Promise<{ contatoId: number } | null>;
+  /**
+   * Conta ao host o que está aberto na página, para o painel lateral ("host.painel") saber; `null` quando nada está.
+   * Só em tela inteira de app interno da Botzetta. Sem suporte do host (`suporta("informar-tela")`), não faz nada.
+   */
+  informarTela(tela: TelaAberta | null): Promise<void>;
+  /**
+   * Abre ou fecha o painel lateral do host. Sem suporte (`suporta("painel")`), não faz nada. O Ctrl+J (⌘J) já chama
+   * este método sozinho; para ficar com o atalho, a página usa `preventDefault` no `keydown`.
+   */
+  alternarPainel(): Promise<void>;
+  /** Só em "host.painel": a tela principal mudou. `obterContexto().extensao.tela` já traz o valor novo. */
+  aoMudarTela(fn: (tela: TelaAberta | null) => void): () => void;
+  /** Só em "host.painel": o painel abriu (`true`) ou foi escondido (`false`). */
+  aoMudarPainel(fn: (aberto: boolean) => void): () => void;
   /** O usuário clicou no escuro do host ou apertou Esc nele: feche o modal do topo. */
   aoFecharSobreposicao(fn: () => void): () => void;
   aoMudarTema(fn: (tema: Tema) => void): () => void;
@@ -156,6 +174,17 @@ export interface ClienteFrame<E extends ExtensaoDoFrame = ExtensaoTicket> {
 const TIMEOUT_HANDSHAKE_MS = 10_000;
 const TIMEOUT_PEDIDO_MS = 30_000;
 const MARGEM_TOKEN_MS = 30_000;
+const MAXIMO_MINIMO_S = 300;
+const TIPOS_DE_TELA = ["ticket", "pessoa", "oportunidade"];
+
+/** `undefined`: valor que não é uma tela (ignorado). */
+function lerTela(v: unknown): TelaAberta | null | undefined {
+  if (v === null) return null;
+  const t = v as { tipo?: unknown; id?: unknown } | undefined;
+  if (!t || !TIPOS_DE_TELA.includes(t.tipo as string) || !Number.isInteger(t.id) || (t.id as number) <= 0) return undefined;
+  return { tipo: t.tipo as TelaAberta["tipo"], id: t.id as number };
+}
+
 /** Depois do fechar pedido pelo host, se ainda houver modal aberto (outro por baixo), confirma ao host. */
 const CONFERIR_FECHAR_MS = 300;
 
@@ -184,7 +213,7 @@ function aplicarTema(janela: Window, tema: Tema): void {
  * Conecta a página (dentro do iframe do host) ao Botzetta: envia "pronto" e espera o contexto
  * (token "usuario", empresa, usuário, tema). Só aceita mensagens do window.parent vindas de origensHost.
  *
- * App interno que declara "pessoa.ficha" usa `iniciarFrame<ExtensaoDoFrame>(…)`: `contexto.extensao` passa a cobrir os dois pontos.
+ * App interno que declara "pessoa.ficha" usa `iniciarFrame<ExtensaoDoFrame>(…)`: `contexto.extensao` passa a cobrir todos os pontos.
  */
 export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
   opcoes: OpcoesFrame,
@@ -207,6 +236,8 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
   const observadores = new Set<() => void>();
   const ouvintesTempoReal = new Set<(s: SinalTempoReal) => void>();
   const ouvintesConexao = new Set<(c: boolean) => void>();
+  const ouvintesTela = new Set<(t: TelaAberta | null) => void>();
+  const ouvintesPainel = new Set<(aberto: boolean) => void>();
   let conectado: boolean | null = null;
 
   return new Promise<ClienteFrame<E>>((resolver, rejeitar) => {
@@ -224,6 +255,7 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
       encerrado = true;
       janela.removeEventListener("message", aoReceber);
       janela.removeEventListener("keydown", aoTeclar);
+      janela.removeEventListener("keydown", aoAtalho);
       for (const desligar of [...observadores]) desligar();
       for (const [, p] of pendentes) {
         if (p.timer) clearTimeout(p.timer);
@@ -273,10 +305,11 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
 
     const cliente: ClienteFrame<E> = {
       obterContexto: () => contexto as ContextoFrame<E>,
-      async obterToken() {
+      async obterToken(o) {
         const ctx = contexto as ContextoFrame<E>;
-        if (Date.parse(ctx.expiraEm) - Date.now() > MARGEM_TOKEN_MS) return ctx.token;
-        atualizarToken(await pedir("token"));
+        const minimoSegundos = Math.min(Math.max(Math.ceil(o?.minimoSegundos ?? 0) || 0, 0), MAXIMO_MINIMO_S);
+        if (Date.parse(ctx.expiraEm) - Date.now() > Math.max(MARGEM_TOKEN_MS, minimoSegundos * 1000)) return ctx.token;
+        atualizarToken(await pedir("token", minimoSegundos ? { minimoSegundos } : undefined));
         return (contexto as ContextoFrame<E>).token;
       },
       navegar: caminho => pedir("navegar", { caminho }),
@@ -358,6 +391,22 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
       abrirFichaContato: o =>
         pedirDialogo("ficha-contato", "abrirFichaContato", { contatoId: o.contatoId, ocultarNumero: o.ocultarNumero === true }),
       criarContato: o => pedirDialogo("novo-contato", "criarContato", o?.telefone ? { telefone: o.telefone } : {}),
+      async informarTela(tela) {
+        if (!cliente.suporta("informar-tela")) return;
+        await pedir("informarTela", { tela: tela ? { tipo: tela.tipo, id: tela.id } : null });
+      },
+      async alternarPainel() {
+        if (!cliente.suporta("painel")) return;
+        await pedir("alternarPainel");
+      },
+      aoMudarTela(fn) {
+        ouvintesTela.add(fn);
+        return () => ouvintesTela.delete(fn);
+      },
+      aoMudarPainel(fn) {
+        ouvintesPainel.add(fn);
+        return () => ouvintesPainel.delete(fn);
+      },
       aoFecharSobreposicao(fn) {
         ouvintesSobreposicao.add(fn);
         return () => ouvintesSobreposicao.delete(fn);
@@ -378,6 +427,15 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
       if (e.key === "Escape" && !e.defaultPrevented) cliente.fechar({ mudou: true }).catch(() => undefined);
     }
 
+    /** Nem o Ctrl+J atravessa o iframe: quem está no painel o esconde, as outras páginas pedem ao host. */
+    function aoAtalho(e: KeyboardEvent): void {
+      if (e.defaultPrevented || e.repeat || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "j") return;
+      e.preventDefault(); // no navegador, Ctrl+J abre os downloads
+      (noPainel() ? cliente.fechar() : cliente.alternarPainel()).catch(() => undefined);
+    }
+
+    const noPainel = () => contexto?.extensao?.ponto === "host.painel";
+
     function aoReceber(e: MessageEvent): void {
       // Só o host que enquadra esta página, numa origem permitida, e (depois do handshake) sempre a mesma.
       if (e.source !== pai || !origens.has(e.origin) || (origemHost && e.origin !== origemHost)) return;
@@ -396,7 +454,8 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
         origemHost = e.origin;
         contexto = ctx;
         aplicarTema(janela, ctx.tema); // antes de resolver: sem piscar
-        if (ctx.extensao?.ponto === "pessoa.ficha" && ctx.extensao.dialogo) janela.addEventListener("keydown", aoTeclar);
+        if (noPainel() || (ctx.extensao?.ponto === "pessoa.ficha" && ctx.extensao.dialogo)) janela.addEventListener("keydown", aoTeclar);
+        if (noPainel() || cliente.suporta("painel")) janela.addEventListener("keydown", aoAtalho);
         resolver(cliente);
         return;
       }
@@ -421,6 +480,14 @@ export function iniciarFrame<E extends ExtensaoDoFrame = ExtensaoTicket>(
           ouvintesTema.forEach(fn => fn(ev.valor as Tema));
         } else if (ev?.nome === "token") {
           atualizarToken(ev.valor);
+        } else if (ev?.nome === "tela" && contexto.extensao?.ponto === "host.painel") {
+          const tela = lerTela(ev.valor);
+          if (tela === undefined) return;
+          contexto = { ...contexto, extensao: { ...contexto.extensao, tela } };
+          ouvintesTela.forEach(fn => fn(tela));
+        } else if (ev?.nome === "painel") {
+          const aberto = (ev.valor as { aberto?: unknown } | null | undefined)?.aberto;
+          if (typeof aberto === "boolean") ouvintesPainel.forEach(fn => fn(aberto));
         } else if (ev?.nome === "sobreposicao-fechar") {
           ouvintesSobreposicao.forEach(fn => fn());
         } else if (ev?.nome === "tempo-real") {
